@@ -1,106 +1,1993 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>GST OD Profile</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GST Profile Builder — OD File Format</title>
+<meta name="description" content="GSTIN, CIBIL ane GSTR-3B sales bharo — poora OD profile format taiyar, Excel download sathe." />
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--hd:#dde4f5;--ac:#fbe3d3;--bd:#bbb;--ok:#0a7a2f;--bad:#c0262d;--in:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181d;--fg:#e8e8e8;--hd:#2a3350;--ac:#4a3328;--bd:#555;--ok:#4cd07a;--bad:#ff7b80;--in:#22252c}}
-body{background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;margin:0;padding:12px;max-width:900px;margin:auto}
-h1{background:var(--hd);text-align:center;margin:0;padding:8px;font-size:22px}
-h2{background:var(--ac);text-align:center;margin:14px 0 0;padding:6px;font-size:16px}
-table{width:100%;border-collapse:collapse}td,th{border:1px solid var(--bd);padding:4px 6px}
-th{background:var(--hd)}td.r{text-align:right}.w{overflow-x:auto}
-input,select{background:var(--in);color:var(--fg);border:1px solid var(--bd);padding:4px;width:100%;box-sizing:border-box;font:inherit}
-button{padding:6px 12px;margin:4px 4px 0 0;cursor:pointer}
-.hl td{background:#ff0;color:#000}.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
-.note{font-size:12px;opacity:.8;margin:6px 0}
-@media print{button,.noprint{display:none}}
-</style></head><body>
-<h1 id="title">ABC &amp; Co.</h1>
-<div class="noprint note">Data tamara browser ma j rahe che, kyay upload thato nathi. GST password ahiya nakhvo nahi.</div>
+:root{
+  --ink:#101828; --muted:#5b6472; --line:#e4e7ec; --bg:#f4f5f8; --card:#fff;
+  --brand:#26317d; --brand-2:#3d4cc4; --soft:#eef1fb;
+  --ok:#0a7c42; --ok-bg:#e7f6ee; --warn:#b54708; --warn-bg:#fdf3e6; --bad:#b42318; --bad-bg:#fdeceb;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color:var(--ink); background:var(--bg); font-size:15px; line-height:1.45;
+  -webkit-text-size-adjust:100%;
+}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
 
-<h2>GST OD Basic Profile</h2>
-<table id="prof"></table>
+/* header */
+.top{background:linear-gradient(135deg,#26317d 0%,#3d4cc4 100%);color:#fff;padding:26px 0 30px}
+.top h1{font-size:24px;line-height:1.2}
+.top .sub{margin:8px 0 0;color:#d8ddff;font-size:14px;max-width:760px}
+.pill{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  border-radius:999px;padding:3px 10px;font-size:12px;margin-top:12px;letter-spacing:.02em}
 
-<h2>GST Sales (GSTR-3B)</h2>
-<div class="noprint">
- <label>Entry type:
- <select id="mode" style="width:auto"><option value="m">Monthly</option><option value="q">Quarterly</option></select></label>
- <label>GSTR-3B JSON upload (ek sathe ghana file): <input type="file" id="files" accept=".json" multiple></label>
- <div class="note">JSON ma thi taxable value (osup_det.txval) ane ret_period auto fill thase.</div>
- <div class="w"><table id="entry"></table></div>
+main{padding:22px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card > h2{font-size:16px;display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.card > h2 .num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border-radius:7px;background:var(--soft);color:var(--brand);font-size:12px;font-weight:700}
+.card .hint{color:var(--muted);font-size:13px;margin:6px 0 14px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:#344054;margin-bottom:5px}
+.field .tip{font-weight:400;color:var(--muted);font-size:11.5px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;
+  border:1px solid #d0d5dd;border-radius:9px;padding:9px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(61,76,196,.14)}
+input[readonly]{background:#f9fafb;color:#475467}
+textarea{resize:vertical;min-height:78px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.f2{grid-template-columns:1fr}}
+
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;border-radius:999px;
+  padding:3px 10px;background:#f2f4f7;color:#475467;border:1px solid var(--line)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:#b7e4c9}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:#f5d9ac}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:#f6c6c2}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+
+.notice{background:var(--warn-bg);border:1px solid #f2d6a8;color:#7a4a06;border-radius:var(--radius);
+  padding:13px 15px;font-size:13.5px;margin-bottom:18px}
+.notice b{color:#6b3f05}
+.notice code{background:#fff;border:1px solid #efdbb6;border-radius:5px;padding:1px 5px;font-size:12px}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+th{background:#f8f9fc;font-weight:650;color:#344054}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#loanTable{min-width:660px}
+#loanTable input{min-width:0}
+.sales input{min-width:0}
+tr.total td{font-weight:700;background:#f8f9fc}
+
+.sales{min-width:520px;table-layout:fixed}
+.sales th:first-child,.sales td:first-child{width:24%}
+.sales td{padding:4px 6px}
+.sales input{padding:6px 8px;text-align:right;border-radius:7px;font-variant-numeric:tabular-nums}
+.sales td.m{font-weight:600;padding-left:10px;white-space:nowrap}
+.sales tr.total td{background:#f8f9fc}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:600;
+  border-radius:10px;padding:10px 16px;border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:#1d2663}
+.btn-ghost{background:#fff;color:#344054;border-color:#d0d5dd}
+.btn-ghost:hover{background:#f9fafb}
+.btn-sm{padding:7px 12px;font-size:13px;border-radius:8px}
+.btn-danger{background:#fff;color:var(--bad);border-color:#f0c2bd}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.bar{position:sticky;bottom:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);padding:12px 0;margin-top:8px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.bar .msg{font-size:12.5px;color:var(--muted)}
+
+/* preview sheet */
+.sheet{border:1px solid #b9bcc6;overflow-x:auto;background:#fff}
+.sheet table{border-collapse:collapse;min-width:760px}
+.sheet th,.sheet td{border:1px solid #9aa0ad;padding:6px 9px;font-size:13px}
+.sheet .title{background:#d6dce4;font-weight:700;font-size:16px;text-align:center;letter-spacing:.02em}
+.sheet .sec{background:#b4c6e7;font-weight:700;text-align:center}
+.sheet .lab{background:#fce4d6;font-weight:600;width:48%}
+.sheet .colh{background:#ddebf7;font-weight:700;text-align:center}
+.sheet .hl{background:#ffff00;font-weight:700}
+.sheet .num{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .c{text-align:center}
+
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+@media(max-width:700px){.checks{grid-template-columns:1fr}}
+.check{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px}
+.check .ic{font-weight:800;font-size:13px;line-height:1.35}
+.check.pass .ic{color:var(--ok)} .check.fail .ic{color:var(--bad)}
+.check .t{color:#475467}
+.check b{color:var(--ink)}
+
+.cibilbox{background:#f7f9ff;border:1px solid #dbe3f8;border-radius:12px;padding:14px;margin-bottom:16px}
+.cibilbox-title{font-weight:650;font-size:13.5px;color:#26317d;margin-bottom:10px}
+
+footer{color:var(--muted);font-size:12px;padding:8px 0 26px}
+footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#98a2b3}
+.hide{display:none !important}
+
+@media print{
+  .top,.notice,.bar,footer .no-print,.card > .hint,.actions{display:none !important}
+  body{background:#fff}
+  .card{border:0;box-shadow:none;padding:0;margin:0}
+  .sheet table{min-width:0}
+  @page{size:A4 portrait;margin:10mm}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>GST Profile Builder</h1>
+    <p class="sub">GSTIN, CIBIL ane GSTR-3B sales bharo — aakhu OD file profile aapoaap bani jaay, ane Excel ma download thai jaay.</p>
+    <span class="pill">Tamara browser ma j chale che · koi data server par jato nathi</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="notice">
+    <b>GST portal nu password ahiya nahi nakhavanu.</b> GST portal ma bahar thi direct login thatu nathi (koi public API nathi),
+    ane password koi website ma nakhavu surakshit nathi. <b>3B sales mate sahi rasto:</b>
+    GST portal → Returns Dashboard → GSTR-3B → <code>Download JSON</code> (dar ek mahina nu) → te files section 2 ma upload karo.
+    Sales automatic bharai jashe.
+  </div>
+
+  <div>
+    <!-- 1. GST details -->
+    <section class="card">
+      <h2><span class="num">1</span> GST Details</h2>
+      <p class="hint">GSTIN nakho — state, constitution ane PAN aapoaap bharaishe.</p>
+
+      <div class="cibilbox">
+        <div class="cibilbox-title">GST Certificate thi auto-fill</div>
+        <div class="field" style="margin-bottom:0">
+          <label for="gstCertFiles">GST Registration Certificate upload (PDF / TXT) <span class="tip">GSTIN, firm name, constitution, registration date</span></label>
+          <input id="gstCertFiles" type="file" accept=".pdf,.txt,.html,.htm,application/pdf,text/plain" multiple>
+        </div>
+        <div id="gstCertMsg" class="chips"></div>
+        <div id="gstCertFallbackBox"></div>
+      </div>
+
+      <div class="field">
+        <label for="gstin">GST ID (GSTIN) <span class="tip">15 character</span></label>
+        <input id="gstin" maxlength="15" placeholder="24ABCPD1234E1ZK" autocomplete="off" spellcheck="false" style="text-transform:uppercase">
+        <div id="gstinMsg" class="chips"></div>
+      </div>
+
+      <div class="f2">
+        <div class="field">
+          <label for="firmName">Firm Name</label>
+          <input id="firmName" placeholder="ABC &amp; Co.">
+        </div>
+        <div class="field">
+          <label for="constitution">Constitution</label>
+          <select id="constitution">
+            <option value="">— select —</option>
+            <option>Proprietorship</option>
+            <option>Partnership</option>
+            <option>LLP</option>
+            <option>Company</option>
+            <option>HUF</option>
+            <option>Others</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" id="partnersWrap">
+        <label for="partners">If Partnership (No of Partners &amp; Sharing Ratios)</label>
+        <input id="partners" placeholder="NA" value="NA">
+      </div>
+
+      <div class="f2">
+        <div class="field">
+          <label for="regDate">Date of Incorporation / GST Registration <span class="tip">vintage aapoaap ganashe</span></label>
+          <input id="regDate" type="date">
+        </div>
+        <div class="field">
+          <label for="vintageOut">Business Vintage</label>
+          <input id="vintageOut" readonly placeholder="—">
+        </div>
+      </div>
+
+      <div class="f2">
+        <div class="field">
+          <label for="itrv">If Vintage &lt; 3 Yrs ~ ACK &amp; ITR Computation Available?</label>
+          <select id="itrv">
+            <option value="NA">NA</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="residence">Residence In Surat (Owner)</label>
+          <select id="residence">
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="oneLiner">Profile ~ One Liner <span class="tip">khali rakho to aapoaap banse</span></label>
+        <input id="oneLiner" placeholder="auto">
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. GST summary -->
+  <section class="card">
+    <h2><span class="num">2</span> GST Summary — Monthly (3B Sales)</h2>
+    <p class="hint">GSTR-3B nu JSON upload karo, ke niche grid ma haath thi bharo.</p>
+
+    <div class="f2" style="margin-bottom:14px">
+      <div class="field" style="margin:0">
+        <label for="fyLatest">Latest Financial Year</label>
+        <select id="fyLatest"></select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="jsonFiles">GSTR-3B JSON file(s) upload <span class="tip">ek thi vadhare select kari shako</span></label>
+        <input id="jsonFiles" type="file" accept=".json,application/json" multiple>
+      </div>
+    </div>
+
+    <div id="importMsg" class="chips"></div>
+
+    <div class="tbl-wrap">
+      <table class="sales" id="salesTable"></table>
+    </div>
+  </section>
+
+  <!-- 4. Loans -->
+  <section class="card">
+    <h2><span class="num">3</span> Existing Loan Details</h2>
+
+    <div class="cibilbox">
+      <div class="cibilbox-title">CIBIL report thi auto-fill</div>
+      <div class="field" style="margin-bottom:0">
+        <label for="cibilFiles">CIBIL report upload (PDF / HTML / TXT) <span class="tip">score + loan details</span></label>
+        <input id="cibilFiles" type="file" accept=".pdf,.html,.htm,.txt,application/pdf,text/html,text/plain" multiple>
+      </div>
+      <div id="cibilMsg" class="chips"></div>
+      <div id="cibilFallbackBox"></div>
+      <div class="tbl-wrap" id="cibilPreview"></div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table id="loanTable">
+        <thead>
+          <tr>
+            <th style="width:34%">Type Of Loan</th>
+            <th style="width:22%">Date of Sanction</th>
+            <th class="num" style="width:22%">Sanction Amount</th>
+            <th class="num" style="width:18%">EMI</th>
+            <th style="width:44px"></th>
+          </tr>
+        </thead>
+        <tbody id="loanBody"></tbody>
+        <tfoot>
+          <tr class="total">
+            <td colspan="2">Total</td>
+            <td class="num" id="loanAmtTotal">0.00</td>
+            <td class="num" id="loanEmiTotal">0.00</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn btn-ghost btn-sm" id="addLoan" type="button">+ Loan row umero</button>
+      <button class="btn btn-ghost btn-sm" id="demoBtn" type="button">Demo data bharo</button>
+      <button class="btn btn-danger btn-sm" id="resetBtn" type="button">Badhu reset karo</button>
+    </div>
+  </section>
+
+  <!-- 5. Preview -->
+  <section class="card">
+    <h2><span class="num">4</span> Final Profile (Excel jevu j)</h2>
+
+    <div class="sheet" style="margin-top:16px">
+      <div id="preview"></div>
+    </div>
+
+    <div id="dlFallback" class="actions" style="display:none;margin-top:14px"></div>
+  </section>
+
+</main>
+
+<div class="bar no-print">
+  <div class="wrap">
+    <span class="msg" id="statusMsg">Bharvanu shuru karo…</span>
+    <div class="actions">
+      <button class="btn btn-ghost" id="printBtn" type="button">Print / PDF</button>
+      <button class="btn btn-primary" id="downloadBtn" type="button">⬇ Excel download (.xlsx)</button>
+    </div>
+  </div>
 </div>
 
-<h2>GST Summary - Monthly</h2>
-<div class="w"><table id="sum"></table></div>
-<table id="calc"></table>
-
-<h2>Existing Loan Details</h2>
-<div class="w"><table id="loans"></table></div>
-<button class="noprint" onclick="addLoan()">+ Loan add karo</button>
-<button class="noprint" onclick="window.print()">Print / PDF</button>
+<footer>
+  <div class="wrap">
+    <div class="stamp" id="stamp">build —</div>
+  </div>
+</footer>
 
 <script>
-var FY=[["25-26",2025],["24-25",2024],["23-24",2023]];
-var MN=["April","May","June","July","August","September","October","November","December","January","February","March"];
-var S={m:{},q:{},loans:[{t:"BL (Joint)",d:"2026-01-01",a:25e5,e:75e3},{t:"BL",d:"",a:0,e:0}],p:{}};
-var mode="m";
-var PF=[["firm","Firm Name","text","ABC & Co"],["con","Constitution","sel"],["part","If Partnership (Partners & Sharing)","text","NA"],
-["inc","Business Vintage (Date of Incorporation) - Min 3 Yrs","date","2024-04-23"],["ack","If Vintage < 3 Yrs: ACK & ITR FY 22-23 Available?","sel2"],
-["one","Profile - One Liner","text",""],["dob","Age of Promoter (Must be < 60) - DOB","date",""],["cibil","CIBIL Score > 720","number",""],
-["res","Residence in Surat (Owner)","sel3"],["emi","Last 6 Months EMI Bounces (Max 3)","number","0"],["chq","Inward Cheque Bounces Last 6 Months (Max 3)","number","0"]];
-function g(id){return document.getElementById(id)}
-function inr(n){return Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function key(fi,i){var y=FY[fi][1]+(i>=9?1:0);return y*12+(3+i)%12}
-function monthly(){var o={};FY.forEach(function(f,fi){for(var i=0;i<12;i++){var k=key(fi,i),v=0;
- if(mode=="m")v=+(S.m[k]||0);else{var q=Math.floor(i/3);v=+(S.q[fi+"_"+q]||0)/3}o[k]=v}});return o}
-function opts(a,v){return a.map(function(x){return "<option"+(x==v?" selected":"")+">"+x+"</option>"}).join("")}
-function buildProf(){var h="";PF.forEach(function(r){var v=S.p[r[0]]!==undefined?S.p[r[0]]:(r[3]||"");var c;
- if(r[2]=="sel")c="<select id='"+r[0]+"'>"+opts(["Proprietorship","Partnership","Pvt Ltd","LLP"],v)+"</select>";
- else if(r[2]=="sel2")c="<select id='"+r[0]+"'>"+opts(["Not Applicable","Available","Not Available"],v)+"</select>";
- else if(r[2]=="sel3")c="<select id='"+r[0]+"'>"+opts(["Yes","No"],v)+"</select>";
- else c="<input id='"+r[0]+"' type='"+r[2]+"' value=\""+String(v).replace(/"/g,"&quot;")+"\">";
- h+="<tr><td style='width:50%'><b>"+r[1]+"</b></td><td>"+c+"</td></tr>"});
- h+="<tr><td><b>Vintage / Age (auto)</b></td><td id='auto'></td></tr><tr><td><b>Eligibility check</b></td><td id='elig'></td></tr>";
- g("prof").innerHTML=h;
- PF.forEach(function(r){g(r[0]).addEventListener("input",function(){S.p[r[0]]=this.value;refresh()})})}
-function ymd(from){var a=new Date(from),b=new Date();if(isNaN(a))return null;var y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();
- if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(m<0){y--;m+=12}return{y:y,m:m,d:d}}
-function buildEntry(){var h="<tr><th>"+(mode=="m"?"Month":"Quarter")+"</th>"+FY.map(function(f){return "<th>FY "+f[0]+"</th>"}).join("")+"</tr>";
- if(mode=="m")for(var i=0;i<12;i++){h+="<tr><td>"+MN[i]+"</td>"+FY.map(function(f,fi){var k=key(fi,i);return "<td><input type='number' data-k='"+k+"' value='"+(S.m[k]||"")+"'></td>"}).join("")+"</tr>"}
- else["Q1 (Apr-Jun)","Q2 (Jul-Sep)","Q3 (Oct-Dec)","Q4 (Jan-Mar)"].forEach(function(n,q){h+="<tr><td>"+n+"</td>"+FY.map(function(f,fi){var k=fi+"_"+q;return "<td><input type='number' data-q='"+k+"' value='"+(S.q[k]||"")+"'></td>"}).join("")+"</tr>"});
- g("entry").innerHTML=h;
- g("entry").querySelectorAll("input").forEach(function(el){el.addEventListener("input",function(){
-  if(el.dataset.k)S.m[el.dataset.k]=el.value;else S.q[el.dataset.q]=el.value;refresh()})})}
-function refresh(){var M=monthly(),h="<tr><th>Month</th>"+FY.map(function(f){return "<th>FY "+f[0]+"</th>"}).join("")+"</tr>",tot=[0,0,0];
- for(var i=0;i<12;i++){h+="<tr><td style='text-align:center'>"+MN[i]+"</td>"+FY.map(function(f,fi){var v=M[key(fi,i)];tot[fi]+=v;return "<td class='r'>"+(v?inr(v):"-")+"</td>"}).join("")+"</tr>"}
- h+="<tr style='background:var(--ac)'><td style='text-align:center'><b>Total</b></td>"+tot.map(function(t){return "<td class='r'><b>"+(t?inr(t):"-")+"</b></td>"}).join("")+"</tr>";
- g("sum").innerHTML=h;
- var keys=Object.keys(M).map(Number).filter(function(k){return M[k]>0}),mx=keys.length?Math.max.apply(null,keys):0,l=0,p=0;
- for(var k=mx-11;k<=mx&&mx;k++)l+=M[k]||0;for(k=mx-23;k<=mx-12&&mx;k++)p+=M[k]||0;
- var inc=l-p,pc=p?inc/p*100:0;
- g("calc").innerHTML="<tr class='hl'><td>Last 12 Month Sales (Latest)</td><td class='r'>"+inr(l)+"</td></tr><tr class='hl'><td>Previous 12 Months (Preceding to PY)</td><td class='r'>"+inr(p)+"</td></tr>"+
- "<tr style='background:var(--ac)'><td><b>Sales Increase or Decrease</b></td><td class='r'><b>"+inr(inc)+"</b></td></tr><tr style='background:var(--ac)'><td><b>% Increase or Decrease</b></td><td class='r'><b>"+pc.toFixed(2)+"%</b></td></tr>";
- var v=ymd(S.p.inc!==undefined?S.p.inc:"2024-04-23"),a=ymd(S.p.dob),au="";
- au=(v?"Vintage: "+v.y+" yrs "+v.m+" months "+v.d+" days":"-")+" | Age: "+(a?a.y+" yrs":"-");g("auto").textContent=au;
- var c=[],cb=+(S.p.cibil||0);
- c.push([v&&v.y>=3,"Vintage 3+ yrs"]);c.push([a&&a.y<60,"Age < 60"]);c.push([cb>720,"CIBIL > 720"]);
- c.push([+(S.p.emi||0)<=3,"EMI bounce <= 3"]);c.push([+(S.p.chq||0)<=3,"Cheque bounce <= 3"]);
- g("elig").innerHTML=c.map(function(x){return "<span class='"+(x[0]?"ok":"bad")+"'>"+(x[0]?"✔ ":"✘ ")+x[1]+"</span>"}).join(" &nbsp; ");
- g("title").textContent=(S.p.firm||"ABC & Co")}
-function buildLoans(){var h="<tr><th>Type Of Loan</th><th>Date of Sanction</th><th>Sanction Amount</th><th>EMI</th></tr>",ta=0,te=0;
- S.loans.forEach(function(r,i){ta+=+r.a||0;te+=+r.e||0;
- h+="<tr><td><input data-i='"+i+"' data-f='t' value='"+r.t+"'></td><td><input type='date' data-i='"+i+"' data-f='d' value='"+r.d+"'></td><td><input type='number' data-i='"+i+"' data-f='a' value='"+(r.a||"")+"'></td><td><input type='number' data-i='"+i+"' data-f='e' value='"+(r.e||"")+"'></td></tr>"});
- h+="<tr style='background:var(--ac)'><td></td><td></td><td class='r'><b>"+inr(ta)+"</b></td><td class='r'><b>"+inr(te)+"</b></td></tr>";
- g("loans").innerHTML=h;
- g("loans").querySelectorAll("input").forEach(function(el){el.addEventListener("input",function(){S.loans[el.dataset.i][el.dataset.f]=el.value;
-  var ta=0,te=0;S.loans.forEach(function(r){ta+=+r.a||0;te+=+r.e||0});var rows=g("loans").rows,last=rows[rows.length-1].cells;last[2].innerHTML="<b>"+inr(ta)+"</b>";last[3].innerHTML="<b>"+inr(te)+"</b>"})})}
-function addLoan(){S.loans.push({t:"BL",d:"",a:0,e:0});buildLoans()}
-g("mode").onchange=function(){mode=this.value;buildEntry();refresh()};
-g("files").onchange=function(){var fs=[].slice.call(this.files),n=0;mode="m";g("mode").value="m";
- fs.forEach(function(f){var r=new FileReader();r.onload=function(){try{var j=JSON.parse(r.result),rp=j.ret_period||j.fp||"",
-  tv=(j.sup_details&&j.sup_details.osup_det&&j.sup_details.osup_det.txval)||0,
-  mm=+rp.slice(0,2),yy=+rp.slice(2);if(mm&&yy){S.m[yy*12+mm-1]=tv}
-  if(j.gstin&&!S.p.firm){}}catch(e){}
-  if(++n==fs.length){buildEntry();refresh()}};r.readAsText(f)})};
-buildProf();buildEntry();buildLoans();refresh();
-</script></body></html>
+/* ===========================================================
+   GST Profile Builder — app logic
+   No server, no external library. Runs fully in the browser.
+   =========================================================== */
+(function () {
+  "use strict";
+
+  var BUILD = "v5 · 2026-11-28";
+
+  /* ---------------- constants ---------------- */
+  var STATES = {
+    "01": "Jammu & Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh",
+    "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh",
+    "10": "Bihar", "11": "Sikkim", "12": "Arunachal Pradesh", "13": "Nagaland", "14": "Manipur",
+    "15": "Mizoram", "16": "Tripura", "17": "Meghalaya", "18": "Assam", "19": "West Bengal",
+    "20": "Jharkhand", "21": "Odisha", "22": "Chhattisgarh", "23": "Madhya Pradesh", "24": "Gujarat",
+    "25": "Daman & Diu", "26": "Dadra & Nagar Haveli and Daman & Diu", "27": "Maharashtra",
+    "28": "Andhra Pradesh (old)", "29": "Karnataka", "30": "Goa", "31": "Lakshadweep", "32": "Kerala",
+    "33": "Tamil Nadu", "34": "Puducherry", "35": "Andaman & Nicobar Islands", "36": "Telangana",
+    "37": "Andhra Pradesh", "38": "Ladakh", "97": "Other Territory", "99": "Centre Jurisdiction"
+  };
+  /* 4th character of PAN = holder type */
+  var PAN_TYPE = {
+    P: "Proprietorship", C: "Company", H: "HUF", F: "Partnership", A: "Others",
+    T: "Others", B: "Others", L: "Others", J: "Others", G: "Others"
+  };
+  var PAN_TYPE_LONG = {
+    P: "Individual / Proprietorship", C: "Company", H: "HUF", F: "Partnership firm",
+    A: "AOP", T: "Trust", B: "BOI", L: "Local authority", J: "Artificial juridical person", G: "Government"
+  };
+  var MONTHS = ["April", "May", "June", "July", "August", "September",
+                "October", "November", "December", "January", "February", "March"];
+  var MONTH_NUM = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  var GST_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  var LS_KEY = "gstProfileBuilder.v1";
+
+  /* ---------------- state ---------------- */
+  var state = {
+    gstin: "", firmName: "", constitution: "", partners: "NA", regDate: "", itrv: "NA",
+    oneLiner: "", dob: "", pan: "", cibil: "", residence: "Yes", emiBounce: "", chqBounce: "",
+    latestFY: currentFY(), sales: {}, loans: [{ type: "", date: "", amount: "", emi: "" }]
+  };
+
+  function currentFY() {
+    var d = new Date();
+    return d.getMonth() + 1 >= 4 ? d.getFullYear() : d.getFullYear() - 1;
+  }
+  function fyLabel(y) { return "FY " + y + "-" + String((y + 1) % 100).padStart(2, "0"); }
+
+  /* ---------------- utils ---------------- */
+  function $(id) { return document.getElementById(id); }
+  function setVal(id, v) { var el = $(id); if (el) el.value = v; }
+  function num(v) {
+    if (v === null || v === undefined) return NaN;
+    var s = String(v).replace(/[₹,\s]/g, "").trim();
+    if (s === "" || s === "-") return NaN;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function inr(n) {
+    if (n === null || n === undefined || isNaN(n)) return "-";
+    var neg = n < 0; n = Math.abs(n);
+    var parts = n.toFixed(2).split(".");
+    var i = parts[0], f = parts[1];
+    var last3 = i.slice(-3), rest = i.slice(0, -3);
+    if (rest) rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+    return (neg ? "-" : "") + (rest ? rest + "," : "") + last3 + "." + f;
+  }
+  function dmy(d) {
+    if (!d) return "-";
+    var dd = String(d.getDate()).padStart(2, "0");
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm + "/" + d.getFullYear();
+  }
+  function parseDate(v) {
+    if (!v) return null;
+    var p = String(v).split("-");
+    if (p.length !== 3) return null;
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function ymdDiff(from, to) {
+    var y = to.getFullYear() - from.getFullYear();
+    var m = to.getMonth() - from.getMonth();
+    var d = to.getDate() - from.getDate();
+    if (d < 0) { m--; d += new Date(to.getFullYear(), to.getMonth(), 0).getDate(); }
+    if (m < 0) { y--; m += 12; }
+    return { y: y, m: m, d: d };
+  }
+  function yearsBetween(from, to) {
+    return (to - from) / (365.25 * 24 * 3600 * 1000);
+  }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+
+  /* ---------------- GSTIN ---------------- */
+  function gstinCheckDigit(g14) {
+    var sum = 0;
+    for (var i = 0; i < 14; i++) {
+      var v = GST_CHARS.indexOf(g14.charAt(i));
+      if (v < 0) return -1;
+      var p = v * (i % 2 === 0 ? 1 : 2);
+      sum += Math.floor(p / 36) + (p % 36);
+    }
+    return (36 - (sum % 36)) % 36;
+  }
+  function gstinInfo(raw) {
+    var g = String(raw || "").toUpperCase().replace(/\s/g, "");
+    var out = { value: g, valid: false, stateCode: "", state: "", pan: "", entityType: "", constitution: "", msg: "" };
+    if (!g) { out.msg = ""; return out; }
+    if (g.length !== 15) { out.msg = "GSTIN 15 character no hovo joiye (" + g.length + " che)"; return out; }
+    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/.test(g)) {
+      out.msg = "Format khotu che — 24ABCPD1234E1ZK jevu hovu joiye";
+      return out;
+    }
+    var cd = gstinCheckDigit(g.slice(0, 14));
+    if (cd < 0 || GST_CHARS.charAt(cd) !== g.charAt(14)) {
+      out.msg = "Checksum khotu che — GSTIN fari check karo";
+      return out;
+    }
+    out.valid = true;
+    out.stateCode = g.slice(0, 2);
+    out.state = STATES[out.stateCode] || "Unknown state";
+    out.pan = g.slice(2, 12);
+    var t = out.pan.charAt(3);
+    out.entityType = PAN_TYPE_LONG[t] || "—";
+    out.constitution = PAN_TYPE[t] || "";
+    out.msg = out.state + " · PAN " + out.pan + " · " + out.entityType;
+    return out;
+  }
+
+  /* ---------------- collect everything ---------------- */
+  function collect() {
+    var g = gstinInfo(state.gstin);
+    var d = {
+      gstin: g,
+      firmName: (state.firmName || "").trim() || (g.valid ? "" : ""),
+      constitution: state.constitution || g.constitution || "",
+      partners: (state.partners || "").trim(),
+      regDate: parseDate(state.regDate),
+      itrv: state.itrv || "NA",
+      oneLiner: (state.oneLiner || "").trim(),
+      dob: parseDate(state.dob),
+      pan: (state.pan || "").trim() || (g.valid ? g.pan : ""),
+      cibil: num(state.cibil),
+      residence: state.residence || "Yes",
+      emiBounce: num(state.emiBounce),
+      chqBounce: num(state.chqBounce),
+      latestFY: state.latestFY,
+      fys: [state.latestFY, state.latestFY - 1, state.latestFY - 2],
+      loans: []
+    };
+    d.vintage = d.regDate ? ymdDiff(d.regDate, new Date()) : null;
+    d.vintageText = d.vintage
+      ? d.vintage.y + " years " + d.vintage.m + " months " + d.vintage.d + " days"
+      : "";
+    d.vintageYears = d.regDate ? yearsBetween(d.regDate, new Date()) : NaN;
+    d.age = d.dob ? Math.floor(yearsBetween(d.dob, new Date())) : NaN;
+
+    /* sales */
+    d.rows = MONTHS.map(function (m, mi) {
+      var r = { month: m, mi: mi, vals: [NaN, NaN, NaN] };
+      d.fys.forEach(function (fy, ci) {
+        var v = num(state.sales[fy + "-" + mi]);
+        r.vals[ci] = isNaN(v) ? NaN : v;
+      });
+      return r;
+    });
+    d.totals = [0, 0, 0];
+    d.rows.forEach(function (r) {
+      r.vals.forEach(function (v, ci) { if (!isNaN(v)) d.totals[ci] += v; });
+    });
+    d.filled = 0;
+    d.rows.forEach(function (r) { r.vals.forEach(function (v) { if (!isNaN(v)) d.filled++; }); });
+
+    d.last = d.totals[0];
+    d.prev = d.totals[1];
+    d.diff = d.last - d.prev;
+    d.pct = d.prev > 0 ? d.diff / d.prev : NaN;
+
+    d.loans = state.loans.filter(function (l) {
+      return (l.type || "").trim() || l.date || num(l.amount) || num(l.emi);
+    }).map(function (l) {
+      return {
+        type: (l.type || "").trim(),
+        date: parseDate(l.date),
+        amount: num(l.amount),
+        emi: num(l.emi)
+      };
+    });
+    d.loanAmt = 0; d.loanEmi = 0;
+    d.loans.forEach(function (l) {
+      if (!isNaN(l.amount)) d.loanAmt += l.amount;
+      if (!isNaN(l.emi)) d.loanEmi += l.emi;
+    });
+
+    if (!d.oneLiner) d.oneLiner = autoOneLiner(d);
+    return d;
+  }
+
+  function autoOneLiner(d) {
+    var bits = [];
+    if (d.constitution) bits.push(d.constitution);
+    if (d.gstin.valid && d.gstin.state) bits.push(d.gstin.state);
+    if (d.regDate) bits.push("GST since " + d.regDate.toLocaleDateString("en-GB", { month: "short", year: "numeric" }));
+    if (!isNaN(d.cibil)) bits.push("CIBIL " + d.cibil);
+    if (!isNaN(d.loanAmt) && d.loanAmt > 0) bits.push("existing TL " + inr(d.loanAmt));
+    if (d.filled > 0 && d.totals[0] > 0) bits.push("avg 3B sales " + inr(d.totals[0] / 12) + "/month");
+    return bits.join(" · ");
+  }
+
+  /* ---------------- render: sales grid ---------------- */
+  function renderGrid() {
+    var d = collect();
+    var h = "<thead><tr><th>Month</th>";
+    d.fys.forEach(function (fy) { h += '<th class="num">' + fyLabel(fy) + "</th>"; });
+    h += "</tr></thead><tbody>";
+    d.rows.forEach(function (r) {
+      h += '<tr><td class="m">' + r.month + "</td>";
+      d.fys.forEach(function (fy, ci) {
+        var v = state.sales[fy + "-" + r.mi];
+        h += '<td><input inputmode="decimal" data-fy="' + fy + '" data-mi="' + r.mi +
+             '" value="' + (v === undefined || v === null ? "" : esc(v)) + '" placeholder="-" aria-label="' +
+             r.month + " " + fyLabel(fy) + '"></td>';
+      });
+      h += "</tr>";
+    });
+    h += '</tbody><tfoot><tr class="total"><td>Total</td>';
+    d.totals.forEach(function (t) { h += '<td class="num">' + inr(t) + "</td>"; });
+    h += "</tr></tfoot>";
+    $("salesTable").innerHTML = h;
+  }
+
+  function refreshGridTotals() {
+    var d = collect();
+    var tds = $("salesTable").querySelectorAll("tfoot td.num");
+    d.totals.forEach(function (t, i) { if (tds[i]) tds[i].textContent = inr(t); });
+  }
+
+  /* ---------------- render: loans ---------------- */
+  function renderLoans() {
+    var b = $("loanBody");
+    b.innerHTML = state.loans.map(function (l, i) {
+      return "<tr>" +
+        '<td><input data-i="' + i + '" data-k="type" value="' + esc(l.type) + '" placeholder="BL / CC / TL"></td>' +
+        '<td><input data-i="' + i + '" data-k="date" type="date" value="' + esc(l.date) + '"></td>' +
+        '<td><input data-i="' + i + '" data-k="amount" inputmode="decimal" value="' + esc(l.amount) + '" placeholder="0.00" style="text-align:right"></td>' +
+        '<td><input data-i="' + i + '" data-k="emi" inputmode="decimal" value="' + esc(l.emi) + '" placeholder="0.00" style="text-align:right"></td>' +
+        '<td><button class="btn btn-danger btn-sm" data-del="' + i + '" title="Row kaadho" type="button">×</button></td>' +
+        "</tr>";
+    }).join("");
+    var d = collect();
+    $("loanAmtTotal").textContent = inr(d.loanAmt);
+    $("loanEmiTotal").textContent = inr(d.loanEmi);
+  }
+
+  /* ---------------- render: preview ---------------- */
+  function renderPreview() {
+    var d = collect();
+    var h = '<table><colgroup><col style="width:46%"><col style="width:20%"><col style="width:17%"><col style="width:17%"></colgroup>';
+    h += '<tr><td class="title" colspan="4">' + esc(d.firmName || "— Firm Name —") + "</td></tr>";
+    h += '<tr><td class="sec" colspan="4">GST OD Basic Profile</td></tr>';
+
+    function row(label, value) {
+      return '<tr><td class="lab">' + label + '</td><td colspan="3">' + esc(value || "-") + "</td></tr>";
+    }
+    h += row("Firm Name", d.firmName);
+    h += row("Constitution", d.constitution);
+    h += row("If Partnership (No of Partners &amp; Sharing Ratios)", d.partners || "NA");
+    h += row("Business Vintage as per GST (Date of Incorporation) ~ Mini - 3 Yrs Required",
+             d.regDate ? dmy(d.regDate) + " (" + d.vintageText + ")" : "");
+    h += row("If Vintage &lt; 3 Yrs ~ ACK &amp; ITR Computation For FY 22-23 (Availible or Not)", d.itrv);
+    h += row("Profile ~ One Liner", d.oneLiner);
+    h += row("Age of Promotor (Must be &le; 60 Yrs) - DOB",
+             d.dob ? dmy(d.dob) + (isNaN(d.age) ? "" : " (" + d.age + " yrs)") : "");
+    h += row("CIBIL Score &gt; 720", isNaN(d.cibil) ? "" : String(d.cibil));
+    h += row("Residence In Surat (Owner)", d.residence);
+    h += row("Last 6 Months How Many EMI Bounces (Mini - 3 Allowed)", isNaN(d.emiBounce) ? "" : String(d.emiBounce));
+    h += row("No of Inward Cheque Bounce in Last 6 Month (Mini - 3 Allowed)", isNaN(d.chqBounce) ? "" : String(d.chqBounce));
+
+    /* summary */
+    h += '<tr><td class="sec" colspan="4">GST Summury - Monthly</td></tr>';
+    h += '<tr><td class="colh">Month</td>';
+    d.fys.forEach(function (fy) { h += '<td class="colh">' + fyLabel(fy) + "</td>"; });
+    h += "</tr>";
+    d.rows.forEach(function (r) {
+      h += '<tr><td class="c">' + r.month + "</td>";
+      r.vals.forEach(function (v) { h += '<td class="num">' + (isNaN(v) ? "-" : inr(v)) + "</td>"; });
+      h += "</tr>";
+    });
+    h += '<tr class="total"><td class="c">Total</td>';
+    d.totals.forEach(function (t) { h += '<td class="num">' + inr(t) + "</td>"; });
+    h += "</tr>";
+
+    function sumRow(label, value, isPct) {
+      var out = '<tr><td class="lab">' + label + "</td>";
+      for (var i = 0; i < 3; i++) {
+        if (i === 0) {
+          var txt = isPct
+            ? (isNaN(value) ? "-" : (value * 100).toFixed(2) + "%")
+            : (isNaN(value) ? "-" : inr(value));
+          out += '<td class="num hl">' + txt + "</td>";
+        } else out += '<td class="lab"></td>';
+      }
+      return out + "</tr>";
+    }
+    h += sumRow("Last 12 Month Sales (Latest)", d.last, false);
+    h += sumRow("Last 12 to 12 Months (Preceeding to PY)", d.prev, false);
+    h += sumRow("Sales Increase or Decrease", d.diff, false);
+    h += sumRow("% Increase or Decrease", d.pct, true);
+
+    /* loans */
+    h += '<tr><td class="sec" colspan="4">Existing Loan Details</td></tr>';
+    h += '<tr><td class="colh">Type Of Loan</td><td class="colh">Date of Sanction</td>' +
+         '<td class="colh">Sanction Amount</td><td class="colh">EMI</td></tr>';
+    var rows = d.loans.slice();
+    while (rows.length < 4) rows.push(null);
+    rows.forEach(function (l) {
+      if (!l) {
+        h += '<tr><td class="c"></td><td class="c"></td><td class="num">-</td><td class="num">-</td></tr>';
+      } else {
+        h += '<tr><td class="c">' + esc(l.type) + '</td><td class="c">' + (l.date ? dmy(l.date) : "-") +
+             '</td><td class="num">' + inr(l.amount) + '</td><td class="num">' + inr(l.emi) + "</td></tr>";
+      }
+    });
+    h += '<tr class="total"><td class="c" colspan="2">Total</td><td class="num">' + inr(d.loanAmt) +
+         '</td><td class="num">' + inr(d.loanEmi) + "</td></tr>";
+    h += "</table>";
+    $("preview").innerHTML = h;
+
+    $("statusMsg").textContent = d.filled + " month(s) 3B · " +
+      (d.loanAmt ? inr(d.loanAmt) + " existing loan" : "no loan") + " · Excel taiyar che";
+    setVal("vintageOut", d.vintageText || "");
+    setVal("ageOut", isNaN(d.age) ? "" : d.age + " years");
+
+    /* partners field only for partnership */
+    $("partnersWrap").style.display = (d.constitution === "Partnership" || d.constitution === "LLP") ? "" : "none";
+  }
+
+  /* ---------------- persistence ---------------- */
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      Object.keys(state).forEach(function (k) {
+        if (s[k] !== undefined && s[k] !== null) state[k] = s[k];
+      });
+      if (!state.loans || !state.loans.length) state.loans = [{ type: "", date: "", amount: "", emi: "" }];
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- form sync ---------------- */
+  function fillForm() {
+    $("gstin").value = state.gstin || "";
+    $("firmName").value = state.firmName || "";
+    $("constitution").value = state.constitution || "";
+    $("partners").value = state.partners || "NA";
+    $("regDate").value = state.regDate || "";
+    $("itrv").value = state.itrv || "NA";
+    $("oneLiner").value = state.oneLiner || "";
+    setVal("dob", state.dob || "");
+    setVal("pan", state.pan || "");
+    setVal("cibil", state.cibil || "");
+    $("residence").value = state.residence || "Yes";
+    setVal("emiBounce", state.emiBounce || "");
+    setVal("chqBounce", state.chqBounce || "");
+  }
+
+  function renderFySelect() {
+    var sel = $("fyLatest");
+    var now = currentFY();
+    var opts = "";
+    for (var y = now + 1; y >= 2019; y--) opts += '<option value="' + y + '">' + fyLabel(y) + "</option>";
+    sel.innerHTML = opts;
+    sel.value = String(state.latestFY);
+  }
+
+  function refresh() {
+    renderPreview();
+    save();
+  }
+
+  function refreshAll() {
+    renderGrid();
+    renderLoans();
+    renderPreview();
+    save();
+  }
+
+  /* =========================================================
+     GST registration certificate (REG-06) -> basic profile
+     ========================================================= */
+  function grabAfter(lines, labelRe, maxNext) {
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(labelRe);
+      if (!m) continue;
+      var rest = lines[i].slice(m.index + m[0].length).replace(/^[\s:.\-–]+/, "").trim();
+      var val = rest;
+      if (!val) {
+        for (var k = 1; k <= (maxNext || 2); k++) {
+          var nx = lines[i + k];
+          if (!nx) break;
+          var v = nx.replace(/^[\s:.\-–]+/, "").trim();
+          if (v) { val = v; break; }
+        }
+      }
+      if (!val) return "";
+      if (/^(na|n\/a|-|not applicable|nil|none)$/i.test(val)) return "";
+      return val;
+    }
+    return "";
+  }
+  function mapConstitution(v) {
+    var t = String(v || "").toLowerCase();
+    if (!t) return "";
+    if (/limited\s*liability\s*partnership|\bllp\b/.test(t)) return "LLP";
+    if (/proprietor|individual|sole/.test(t)) return "Proprietorship";
+    if (/partner|firm/.test(t)) return "Partnership";
+    if (/private\s*limited|public\s*limited|company|corporate|limited/.test(t)) return "Company";
+    if (/hindu\s*undivided|\bhuf\b/.test(t)) return "HUF";
+    return "Others";
+  }
+  function parseGstCertificate(raw) {
+    var text = normText(raw);
+    var lines = text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    var out = { gstin: "", name: "", legalName: "", tradeName: "", constitution: "",
+                regDate: "", regDateLabel: "", type: "" };
+
+    var gm = text.toUpperCase().match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b/);
+    if (gm) out.gstin = gm[0];
+
+    out.legalName = grabAfter(lines, /legal\s*name/i);
+    out.tradeName = grabAfter(lines, /trade\s*name[^:]*/i);
+    out.name = out.tradeName || out.legalName;
+
+    out.constitution = mapConstitution(grabAfter(lines, /constitution\s*of\s*business|constitution/i));
+
+    var labels = [
+      [/date\s*of\s*registration/i, "Date of Registration"],
+      [/date\s*of\s*issue\s*of\s*certificate|date\s*of\s*issue/i, "Date of issue"],
+      [/date\s*of\s*liability/i, "Date of Liability"],
+      [/valid\s*from|period\s*of\s*validity/i, "Validity"]
+    ];
+    for (var i = 0; i < labels.length && !out.regDate; i++) {
+      var v = grabAfter(lines, labels[i][0], 2);
+      var d = v.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+      if (d) { out.regDate = dateToISO(d[0]); out.regDateLabel = labels[i][1]; }
+    }
+    out.type = grabAfter(lines, /type\s*of\s*registration/i, 1);
+    return out;
+  }
+  function showGstFallback(text) {
+    var box = $("gstCertFallbackBox");
+    if (!box) return;
+    box.innerHTML = '<div class="field" style="margin-top:12px">' +
+      '<label for="gstFallbackText">Certificate ma thi details vanchai na sakya — niche text paste karo</label>' +
+      '<textarea id="gstFallbackText" style="min-height:96px"></textarea>' +
+      '<div class="actions" style="margin-top:8px">' +
+      '<button class="btn btn-ghost btn-sm" id="gstFallbackBtn" type="button">Aa text ma thi details kadho</button>' +
+      '</div></div>';
+    $("gstFallbackText").value = (text || "").slice(0, 20000);
+    $("gstFallbackBtn").addEventListener("click", function () {
+      applyGstCertificate($("gstFallbackText").value);
+    });
+  }
+  function applyGstCertificate(text) {
+    var r = parseGstCertificate(text);
+    var found = [];
+    if (r.gstin) {
+      state.gstin = r.gstin; setVal("gstin", r.gstin);
+      found.push(gstinInfo(r.gstin).valid ? "GSTIN" : "GSTIN (checksum check karo)");
+    }
+    if (r.name) {
+      state.firmName = r.name; setVal("firmName", r.name);
+      found.push(r.tradeName ? "Trade name" : "Legal name");
+    }
+    if (r.constitution) {
+      state.constitution = r.constitution; setVal("constitution", r.constitution);
+      found.push("Constitution");
+    }
+    if (r.regDate) {
+      state.regDate = r.regDate; setVal("regDate", r.regDate);
+      found.push(r.regDateLabel + " " + dmy(parseDate(r.regDate)));
+    }
+    updateGstinMsg();
+    refresh();
+    if (found.length) {
+      $("gstCertMsg").innerHTML = '<span class="chip ok">Certificate ma thi bharayu: ' + esc(found.join(" · ")) + "</span>";
+      var fb = $("gstCertFallbackBox"); if (fb) fb.innerHTML = "";
+    } else {
+      $("gstCertMsg").innerHTML = '<span class="chip warn">Certificate ma details na malya — niche text paste karo</span>';
+      showGstFallback(text);
+    }
+  }
+  function handleGstCert(files) {
+    if (!files || !files.length) return;
+    $("gstCertMsg").innerHTML = '<span class="chip">Certificate vanchi rahya che…</span>';
+    readFilesToText(files).then(function (all) {
+      var letters = (all.match(/[A-Za-z]/g) || []).length;
+      if (letters < 25) {
+        $("gstCertMsg").innerHTML = '<span class="chip bad">Aa PDF ma text nathi (scanned/photo PDF hoi sake).</span>';
+        showGstFallback("");
+        return;
+      }
+      applyGstCertificate(all);
+    });
+  }
+
+  /* ---------------- import: GSTR-3B JSON ---------------- */
+  function deepFindReturns(obj, out) {
+    if (!obj || typeof obj !== "object") return;
+    if (Array.isArray(obj)) { obj.forEach(function (o) { deepFindReturns(o, out); }); return; }
+    if (obj.sup_details && typeof obj.sup_details === "object") {
+      var osup = obj.sup_details.osup_det || {};
+      var v = osup.txval;
+      if (v === undefined) v = osup.taxable_value;
+      if (v === undefined) v = osup.txval_3_1a;
+      var period = obj.ret_period || obj.rpt_period || obj.taxperiod || obj.fp || obj.retperiod || obj.return_period || "";
+      if (v !== undefined && v !== null) out.push({ period: String(period), value: num(v) });
+    }
+    Object.keys(obj).forEach(function (k) { deepFindReturns(obj[k], out); });
+  }
+
+  function parsePeriod(p) {
+    p = String(p || "").trim().replace(/[^0-9A-Za-z]/g, "");
+    var m;
+    if ((m = p.match(/^(\d{2})(\d{4})$/))) return { m: +m[1], y: +m[2] };
+    if ((m = p.match(/^(\d{4})(\d{2})$/))) return { m: +m[2], y: +m[1] };
+    return null;
+  }
+
+  function fyOfMonth(y, m) { return m >= 4 ? y : y - 1; }
+
+  function applySales(entries) {
+    var added = 0, skipped = [];
+    entries.forEach(function (e) {
+      var p = e.pm || parsePeriod(e.period);
+      if (!p || !p.m || p.m > 12 || !p.y) { skipped.push(e.period || "?"); return; }
+      var fy = fyOfMonth(p.y, p.m);
+      var mi = (p.m - 4 + 12) % 12;
+      if ([state.latestFY, state.latestFY - 1, state.latestFY - 2].indexOf(fy) < 0) {
+        skipped.push(e.period + " (FY " + fy + "-" + String((fy + 1) % 100).padStart(2, "0") + ")");
+        return;
+      }
+      if (isNaN(e.value)) { skipped.push(e.period + " (value?)"); return; }
+      state.sales[fy + "-" + mi] = e.value;
+      added++;
+    });
+    renderGrid();
+    renderLoans();
+    refresh();
+    var msg = '<span class="chip ' + (added ? "ok" : "warn") + '">' + added + " month bharaya</span>";
+    if (skipped.length) {
+      msg += '<span class="chip warn">' + skipped.length + " skip thaya: " + esc(skipped.slice(0, 6).join(", ")) +
+        (skipped.length > 6 ? "…" : "") + "</span>";
+    }
+    $("importMsg").innerHTML = msg;
+  }
+
+  function handleJsonFiles(files) {
+    if (!files || !files.length) return;
+    var pending = files.length, entries = [], errors = [];
+    Array.prototype.forEach.call(files, function (f) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          var json = JSON.parse(String(fr.result));
+          var found = [];
+          deepFindReturns(json, found);
+          if (!found.length) {
+            /* fallback: single flat object with ret_period + osup */
+            errors.push(f.name + " (3B data nathi malyu)");
+          } else {
+            found.forEach(function (x) {
+              if (!x.period) {
+                var pm = (String(f.name).match(/(\d{2})(\d{4})/) || []);
+                if (pm.length === 3) x.period = pm[1] + pm[2];
+              }
+              entries.push(x);
+            });
+          }
+        } catch (e) {
+          errors.push(f.name + " (JSON khotu)");
+        }
+        if (--pending === 0) {
+          applySales(entries);
+          if (errors.length) {
+            $("importMsg").innerHTML += '<span class="chip bad">' + esc(errors.join(", ")) + "</span>";
+          }
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+
+
+  /* =========================================================
+     CIBIL / credit report -> loan details
+     ========================================================= */
+  var cibilFound = [];
+
+  function normText(t) {
+    return String(t || "").replace(/\r\n?/g, "\n").replace(/\u00a0/g, " ")
+      .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
+  }
+  function unescapePdf(s) {
+    return s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, function (_, e) {
+      if (e === "n") return "\n";
+      if (e === "r") return "\r";
+      if (e === "t") return "\t";
+      if (e === "b" || e === "f") return "";
+      if (/^[0-7]+$/.test(e)) return String.fromCharCode(parseInt(e, 8));
+      return e;
+    });
+  }
+  function pdfHexToStr(h) {
+    h = String(h).replace(/[^0-9A-Fa-f]/g, "");
+    var s = "";
+    for (var i = 0; i + 3 < h.length; i += 4) s += String.fromCharCode(parseInt(h.substr(i, 4), 16));
+    if (h.length % 4 === 2) s += String.fromCharCode(parseInt(h.substr(h.length - 2), 16));
+    return s;
+  }
+  function pdfHexToBytes(h) {
+    h = String(h).replace(/[^0-9A-Fa-f]/g, "");
+    var s = "";
+    for (var i = 0; i + 1 < h.length; i += 2) s += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+    return s;
+  }
+  function litToHex(s) {
+    var h = "";
+    for (var i = 0; i < s.length; i++) h += ("0" + (s.charCodeAt(i) & 0xff).toString(16)).slice(-2);
+    return h;
+  }
+  function parseToUnicodeCMap(txt) {
+    var map = {}, m;
+    var bfchar = /beginbfchar([\s\S]*?)endbfchar/g;
+    while ((m = bfchar.exec(txt))) {
+      var pairs = m[1].match(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g) || [];
+      pairs.forEach(function (p) {
+        var mm = p.match(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/);
+        map[mm[1].toUpperCase()] = pdfHexToStr(mm[2]);
+      });
+    }
+    var bfrange = /beginbfrange([\s\S]*?)endbfrange/g;
+    while ((m = bfrange.exec(txt))) {
+      var body = m[1];
+      var re1 = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g, r;
+      while ((r = re1.exec(body))) {
+        var lo = parseInt(r[1], 16), hi = parseInt(r[2], 16);
+        var width = r[1].length;
+        var base = pdfHexToStr(r[3]);
+        var baseCode = base.length ? base.charCodeAt(base.length - 1) : 0;
+        var prefix = base.length ? base.slice(0, base.length - 1) : "";
+        for (var c = lo; c <= hi && c - lo < 400; c++) {
+          map[c.toString(16).toUpperCase()] = prefix + String.fromCharCode(baseCode + (c - lo));
+          if (width > 4) break;
+        }
+      }
+      var re2 = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*?)\]/g;
+      while ((r = re2.exec(body))) {
+        var lo2 = parseInt(r[1], 16), width2 = r[1].length;
+        var items = r[3].match(/<([0-9A-Fa-f]+)>/g) || [];
+        items.forEach(function (it, k) {
+          var code = (lo2 + k).toString(16).toUpperCase();
+          while (code.length < width2) code = "0" + code;
+          map[code] = pdfHexToStr(it.slice(1, -1));
+        });
+      }
+    }
+    return map;
+  }
+  function cmapKeyLen(cm) {
+    if (cm.__len) return cm.__len;
+    var counts = {}, best = 4, bestN = -1;
+    Object.keys(cm).forEach(function (k) {
+      if (k.indexOf("__") === 0) return;
+      counts[k.length] = (counts[k.length] || 0) + 1;
+    });
+    Object.keys(counts).forEach(function (k) { if (counts[k] > bestN) { bestN = counts[k]; best = +k; } });
+    cm.__len = best;
+    return best;
+  }
+  function decodeCodes(hex, cm) {
+    if (!cm) return "";
+    var kl = cmapKeyLen(cm), out = "";
+    for (var i = 0; i + kl <= hex.length; i += kl) {
+      var k = hex.substr(i, kl).toUpperCase();
+      if (cm[k] !== undefined) out += cm[k];
+    }
+    return out;
+  }
+  function parsePdfObjects(latin) {
+    var objs = {}, re = /(\d+)\s+(\d+)\s+obj\b/g, m, marks = [];
+    while ((m = re.exec(latin))) marks.push({ num: +m[1], start: m.index, bodyStart: re.lastIndex });
+    for (var i = 0; i < marks.length; i++) {
+      var end = latin.indexOf("endobj", marks[i].bodyStart);
+      if (end < 0) end = (i + 1 < marks.length ? marks[i + 1].start : latin.length);
+      var body = latin.slice(marks[i].bodyStart, end);
+      var si = body.indexOf("stream");
+      var dict = si >= 0 ? body.slice(0, si) : body;
+      var stream = null;
+      if (si >= 0) {
+        var ds = si + 6;
+        if (body.charAt(ds) === "\r") ds++;
+        if (body.charAt(ds) === "\n") ds++;
+        var ee = body.indexOf("endstream", ds);
+        stream = ee >= 0 ? body.slice(ds, ee) : body.slice(ds);
+      }
+      objs[marks[i].num] = { dict: dict, stream: stream };
+    }
+    return objs;
+  }
+  function inflateBytes(bytes) {
+    if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("no DecompressionStream"));
+    var ds = new DecompressionStream("deflate");
+    var stream = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Response(stream).arrayBuffer().then(function (ab) {
+      return new TextDecoder("iso-8859-1").decode(ab);
+    });
+  }
+  function pdfStreamText(obj, objs) {
+    if (!obj || obj.stream === null || obj.stream === undefined) return Promise.resolve(null);
+    if (!/FlateDecode/.test(obj.dict)) {
+      if (/\/Image|\/DCTDecode|\/JPXDecode/.test(obj.dict)) return Promise.resolve(null);
+      return Promise.resolve(obj.stream);
+    }
+    var raw = obj.stream, cands = [];
+    var lenM = obj.dict.match(/\/Length\s+(\d+)\s+0\s+R/);
+    if (lenM && objs && objs[+lenM[1]]) {
+      var ln = parseInt(String(objs[+lenM[1]].dict).replace(/[^0-9]/g, ""), 10);
+      if (ln > 0 && ln <= raw.length) cands.push(raw.substr(0, ln));
+    }
+    lenM = obj.dict.match(/\/Length\s+(\d+)\s*(?:\/|>>)/);
+    if (lenM && +lenM[1] <= raw.length) cands.push(raw.substr(0, +lenM[1]));
+    cands.push(raw);
+    var trimmed = raw.replace(/[\r\n]+$/, "");
+    if (trimmed !== raw) cands.push(trimmed);
+    if (raw.length > 1) cands.push(raw.slice(0, -1));
+    if (raw.length > 2) cands.push(raw.slice(0, -2));
+    var i = 0;
+    function tryNext() {
+      if (i >= cands.length) return Promise.resolve(null);
+      var str = cands[i++];
+      var u = new Uint8Array(str.length);
+      for (var j = 0; j < str.length; j++) u[j] = str.charCodeAt(j) & 0xff;
+      return inflateBytes(u).then(function (t) { return t; }, function () { return tryNext(); });
+    }
+    return tryNext();
+  }
+  function contentToText(s, nameObj, fontCMap, all) {
+    var out = "", buf = "", font = null;
+    var re = /\/([A-Za-z0-9_.+-]+)\s+[-\d.]+\s+Tf|\[[^\]]*\]\s*TJ|\((?:\\[\s\S]|[^\\()])*\)\s*Tj|<([0-9A-Fa-f\s]+)>\s*Tj|T\*|TD|Td|ET/g;
+    var m;
+    function cm() { return fontCMap[nameObj[font]] || null; }
+    function decodeLit(lit) {
+      var c = cm(), d = c ? decodeCodes(litToHex(lit), c) : "";
+      if (!d) d = decodeCodes(litToHex(lit), all);
+      return d || lit;
+    }
+    function decodeHexStr(hex) {
+      var c = cm(), d = c ? decodeCodes(hex, c) : "";
+      if (!d) d = decodeCodes(hex, all);
+      return d || pdfHexToBytes(hex);
+    }
+    while ((m = re.exec(s))) {
+      var tok = m[0];
+      var ch = tok.charAt(0);
+      if (ch === "/") { font = m[1]; continue; }
+      if (ch === "[") {
+        var inner = tok.slice(0, tok.lastIndexOf("]"));
+        var parts = inner.match(/\((?:\\[\s\S]|[^\\()])*\)|<[0-9A-Fa-f\s]+>|-?\d+(?:\.\d+)?/g) || [];
+        parts.forEach(function (pt) {
+          if (/^-?\d/.test(pt)) { if (parseFloat(pt) <= -120) buf += " "; return; }
+          if (pt.charAt(0) === "(") buf += decodeLit(unescapePdf(pt.slice(1, -1)));
+          else buf += decodeHexStr(pt.slice(1, -1).replace(/\s/g, ""));
+        });
+        continue;
+      }
+      if (ch === "(") { buf += decodeLit(unescapePdf(tok.slice(1, -1))); continue; }
+      if (ch === "<") { buf += decodeHexStr((m[2] || "").replace(/\s/g, "")); continue; }
+      if (tok === "Tj" || tok === "TJ") continue;
+      if (buf) { out += buf; buf = ""; }
+      out += "\n";
+    }
+    if (buf) out += buf;
+    return out;
+  }
+  function extractPdfText(buf) {
+    var bytes = new Uint8Array(buf);
+    var latin = "", i;
+    for (i = 0; i < bytes.length; i++) latin += String.fromCharCode(bytes[i]);
+    var objs = parsePdfObjects(latin);
+    var nums = Object.keys(objs);
+    var fontCMap = {}, nameObj = {}, all = {};
+
+    var chain = Promise.resolve();
+    nums.forEach(function (n) {
+      chain = chain.then(function () {
+        var o = objs[n];
+        var tu = o.dict.match(/\/ToUnicode\s+(\d+)\s+0\s+R/);
+        if (!tu || !objs[+tu[1]]) return;
+        return pdfStreamText(objs[+tu[1]], objs).then(function (t) {
+          if (t && /beginbf/.test(t)) fontCMap[n] = parseToUnicodeCMap(t);
+        });
+      });
+    });
+
+    return chain.then(function () {
+      function addFontRefs(d) {
+        var pr = /\/([A-Za-z0-9_.+-]+)\s+(\d+)\s+0\s+R/g, pm;
+        while ((pm = pr.exec(d))) nameObj[pm[1]] = +pm[2];
+      }
+      nums.forEach(function (n) {
+        var d = objs[n].dict;
+        var inline = d.match(/\/Font\s*<<([\s\S]{0,3000}?)>>/);
+        if (inline) addFontRefs(inline[1]);
+        var ind = d.match(/\/Font\s+(\d+)\s+0\s+R/);
+        if (ind && objs[+ind[1]]) {
+          var fd = objs[+ind[1]].dict.match(/<<([\s\S]*?)>>/);
+          if (fd) addFontRefs(fd[1]);
+        }
+      });
+      Object.keys(fontCMap).forEach(function (k) {
+        Object.keys(fontCMap[k]).forEach(function (c) {
+          if (c.indexOf("__") === 0) return;
+          if (all[c] === undefined) all[c] = fontCMap[k][c];
+        });
+      });
+      var jobs = [];
+      nums.forEach(function (n) {
+        var o = objs[n];
+        if (!o.stream) return;
+        if (/\/Type\s*\/Font|\/Subtype\s*\/Type0|\/Length1|CMapName|beginbf|\/Type\s*\/ObjStm|\/Type\s*\/Metadata/.test(o.dict)) return;
+        jobs.push(pdfStreamText(o, objs).then(function (t) {
+          if (!t || !/(BT|Tj|TJ)/.test(t)) return "";
+          return contentToText(t, nameObj, fontCMap, all);
+        }));
+      });
+      return Promise.all(jobs).then(function (arr) { return arr.join("\n"); });
+    });
+  }
+  function htmlToText(h) {
+    var s = String(h || "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<\/(tr|div|p|li|h[1-6]|table)>/gi, "\n")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/t[dh]>/gi, "  ")
+      .replace(/<[^>]+>/g, " ");
+    var el = document.createElement("textarea");
+    el.innerHTML = s;
+    return el.value;
+  }
+  function dateToISO(ds) {
+    var m = String(ds).match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+    if (m) {
+      var d = +m[1], mo = +m[2], y = +m[3];
+      if (y < 100) y += (y > 50 ? 1900 : 2000);
+      if (mo > 12 && d <= 12) { var t = d; d = mo; mo = t; }
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+      return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    }
+    var my = String(ds).match(/(\d{1,2})[\/\-](\d{4})/);
+    if (my) {
+      var m2 = +my[1], y2 = +my[2];
+      if (m2 >= 1 && m2 <= 12) return y2 + "-" + String(m2).padStart(2, "0") + "-01";
+    }
+    return "";
+  }
+  function detectLoanType(s) {
+    var t = String(s || "").toLowerCase();
+    var map = [
+      [/(home|housing)\s*loan/, "Home Loan"],
+      [/(car|auto|vehicle)\s*loan/, "Car Loan"],
+      [/(two|2)[\s-]*wheeler/, "Two Wheeler Loan"],
+      [/gold\s*loan/, "Gold Loan"],
+      [/(personal|consumer)\s*loan/, "Personal Loan"],
+      [/business\s*loan/, "Business Loan"],
+      [/loan\s*against\s*property|\blap\b/, "LAP"],
+      [/credit\s*card/, "Credit Card"],
+      [/cash\s*credit|\bcc\b/, "CC"],
+      [/over\s*-?\s*draft|\bod\b/, "OD"],
+      [/term\s*loan|\btl\b|\bbl\b/, "BL"],
+      [/education\s*loan/, "Education Loan"],
+      [/consumer\s*durable/, "Consumer Durable"],
+      [/(micro\s*finance|\bmfi\b)/, "MFI Loan"]
+    ];
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) return map[i][1];
+    return "";
+  }
+  function findScore(text) {
+    var best = NaN, m;
+    var re = /(?:cibil|credit\s*score|score)[^0-9]{0,30}(\d{3})\b/ig;
+    while ((m = re.exec(text))) {
+      var v = +m[1];
+      if (v >= 300 && v <= 900) best = v;
+    }
+    if (isNaN(best)) {
+      var m2 = text.match(/\b(\d{3})\s*(?:\/\s*900|out\s+of\s+900)\b/i);
+      if (m2) best = +m2[1];
+    }
+    return best;
+  }
+
+  function parseCreditReport(raw) {
+    var text = normText(raw);
+    var lines = text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    var DATE_RE = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/;
+    var loans = [];
+
+    /* pass 1: one line = one loan row (date + amounts) */
+    lines.forEach(function (line, i) {
+      var dm = line.match(DATE_RE);
+      if (!dm) return;
+      var rest = line.replace(DATE_RE, " ");
+      var amts = [], m;
+      var re = /(\d[\d,]*(?:\.\d{1,2})?)/g;
+      while ((m = re.exec(rest))) {
+        var v = parseFloat(m[1].replace(/,/g, ""));
+        if (isFinite(v) && v >= 1000) amts.push(v);
+      }
+      if (!amts.length) return;
+      var sanction = Math.max.apply(null, amts);
+      var emi = 0;
+      amts.forEach(function (v) { if (v !== sanction && v < sanction * 0.5 && v > emi) emi = v; });
+      var type = detectLoanType(line);
+      if (!type) {
+        for (var k = 1; k <= 2; k++) {
+          var t2 = detectLoanType(lines[i - k] || "");
+          if (t2) { type = t2; break; }
+        }
+      }
+      loans.push({ type: type, date: dateToISO(dm[0]), amount: sanction, emi: emi });
+    });
+
+    /* pass 2: label -> value pairs (skips dates already found) */
+    var haveDate = {};
+    loans.forEach(function (l) { if (l.date) haveDate[l.date] = 1; });
+    if (true) {
+      var dates = [], amts = [], emis = [], types = [];
+      var AMT_RE = /(\d[\d,]{2,}(?:\.\d{1,2})?)/;
+      for (var li = 0; li < lines.length; li++) {
+        var line = lines[li];
+        var nxt = lines[li + 1] || "";
+        var nxt2 = lines[li + 2] || "";
+        if (/date\s*of\s*sanction|sanction\s*date|date\s*opened|date\s*of\s*disbursement|disburse.*date|opened\s*date/i.test(line)) {
+          var d = line.match(DATE_RE) || nxt.match(DATE_RE) || nxt2.match(DATE_RE);
+          if (d) dates.push(dateToISO(d[0]));
+        }
+        if (/sanction(ed)?\s*amount|amount\s*sanctioned|high\s*credit|loan\s*amount|disbursed\s*amount/i.test(line)) {
+          var a = line.match(AMT_RE) || nxt.match(AMT_RE) || nxt2.match(AMT_RE);
+          if (a) { var av = parseFloat(a[1].replace(/,/g, "")); if (av >= 100) amts.push(av); }
+        }
+        if (/\bemi\b|instal?lment/i.test(line)) {
+          var e = line.match(AMT_RE) || nxt.match(AMT_RE) || nxt2.match(AMT_RE);
+          if (e) { var ev = parseFloat(e[1].replace(/,/g, "")); if (ev >= 10) emis.push(ev); }
+        }
+        var lt = detectLoanType(line);
+        if (lt && types.indexOf(lt) < 0) types.push(lt);
+      }
+      var n = Math.min(dates.length, amts.length);
+      for (var i = 0; i < n; i++) {
+        if (!dates[i] || haveDate[dates[i]]) continue;
+        loans.push({ type: types[i] || "", date: dates[i], amount: amts[i], emi: emis[i] || 0 });
+      }
+    }
+
+    /* dedupe */
+    var seen = {}, out = [];
+    loans.forEach(function (l) {
+      var key = (l.date || "") + "|" + Math.round(l.amount || 0);
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push(l);
+    });
+    return out;
+  }
+
+  function renderCibilPreview() {
+    var box = $("cibilPreview");
+    if (!cibilFound.length) { box.innerHTML = ""; return; }
+    var h = '<table style="margin-top:10px"><thead><tr><th>Type Of Loan</th><th>Date of Sanction</th>' +
+      '<th class="num">Sanction Amount</th><th class="num">EMI</th><th></th></tr></thead><tbody>';
+    cibilFound.forEach(function (l, i) {
+      h += "<tr>" +
+        '<td><input data-cf="type" data-i="' + i + '" value="' + esc(l.type) + '"></td>' +
+        '<td><input data-cf="date" data-i="' + i + '" type="date" value="' + esc(l.date) + '"></td>' +
+        '<td><input data-cf="amount" data-i="' + i + '" inputmode="decimal" value="' + esc(l.amount ? l.amount : "") + '" style="text-align:right"></td>' +
+        '<td><input data-cf="emi" data-i="' + i + '" inputmode="decimal" value="' + esc(l.emi ? l.emi : "") + '" style="text-align:right"></td>' +
+        '<td><button class="btn btn-danger btn-sm" data-cdel="' + i + '" type="button">×</button></td>' +
+        "</tr>";
+    });
+    h += '</tbody></table><div class="actions" style="margin-top:10px">' +
+      '<button class="btn btn-primary btn-sm" id="addFoundBtn" type="button">✔ Aa ' + cibilFound.length +
+      ' loan loan table ma umero</button></div>';
+    box.innerHTML = h;
+  }
+
+  function showCibilFallback(text) {
+    var box = $("cibilFallbackBox");
+    if (!box) return;
+    box.innerHTML = '<div class="field" style="margin-top:12px">' +
+      '<label for="cibilFallbackText">Report ma thi loan details vanchai na sakya — niche text paste karo ' +
+      '(ke jo text aavyu hoy te sudharo)</label>' +
+      '<textarea id="cibilFallbackText" style="min-height:96px"></textarea>' +
+      '<div class="actions" style="margin-top:8px">' +
+      '<button class="btn btn-ghost btn-sm" id="cibilFallbackBtn" type="button">Aa text ma thi loan details kadho</button>' +
+      '</div></div>';
+    $("cibilFallbackText").value = (text || "").slice(0, 20000);
+    $("cibilFallbackBtn").addEventListener("click", function () {
+      applyParsedReport($("cibilFallbackText").value);
+    });
+  }
+
+  function readFilesToText(files) {
+    var jobs = [];
+    Array.prototype.forEach.call(files, function (f) {
+      jobs.push(new Promise(function (resolve) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          var name = String(f.name || "").toLowerCase();
+          if (name.indexOf(".pdf") >= 0) {
+            extractPdfText(fr.result).then(function (txt) { resolve(txt); }, function () { resolve(""); });
+          } else {
+            var txt = String(fr.result || "");
+            resolve(/\.html?$/.test(name) ? htmlToText(txt) : txt);
+          }
+        };
+        fr.onerror = function () { resolve(""); };
+        if (/\.pdf$/.test(String(f.name || "").toLowerCase())) fr.readAsArrayBuffer(f);
+        else fr.readAsText(f);
+      }));
+    });
+    return Promise.all(jobs).then(function (texts) { return texts.join("\n"); });
+  }
+
+  function handleCibilFiles(files) {
+    if (!files || !files.length) return;
+    $("cibilMsg").innerHTML = '<span class="chip">Report vanchi rahya che…</span>';
+    readFilesToText(files).then(function (all) {
+      var letters = (all.match(/[A-Za-z]/g) || []).length;
+      if (letters < 25) {
+        $("cibilMsg").innerHTML = '<span class="chip bad">Aa PDF ma text nathi (scanned/photo PDF hoi sake).</span>';
+        showCibilFallback("");
+        return;
+      }
+      applyParsedReport(all);
+    });
+  }
+
+  function applyParsedReport(text) {
+    var loans = parseCreditReport(text);
+    var score = findScore(text);
+    cibilFound = loans;
+    var msg = "";
+    if (!isNaN(score)) {
+      state.cibil = String(score);
+      setVal("cibil", String(score));
+      msg += '<span class="chip ok">CIBIL score ' + score + " report ma thi bharai gayo</span>";
+    }
+    if (loans.length) {
+      msg += '<span class="chip ok">' + loans.length + " loan malya — niche check karo</span>";
+      $("cibilMsg").innerHTML = msg;
+      var fb = $("cibilFallbackBox"); if (fb) fb.innerHTML = "";
+    } else {
+      msg += '<span class="chip warn">Report ma loan details na malya — niche text paste karo</span>';
+      $("cibilMsg").innerHTML = msg;
+      showCibilFallback(text);
+    }
+    $("cibilMsg").innerHTML = msg;
+    renderCibilPreview();
+    refresh();
+  }
+
+  /* ---------------- import: paste ---------------- */
+  function parsePaste(text) {
+    var out = [];
+    String(text || "").split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      if (!s || /^(month|fy|total)/i.test(s)) return;
+      var month = null, year = null, amount = null;
+
+      /* last number = amount */
+      var nums = s.match(/-?\d[\d,]*(?:\.\d+)?/g);
+      if (!nums || !nums.length) return;
+      amount = num(nums[nums.length - 1]);
+
+      /* month name + year */
+      var mm = s.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-\/.,]*(\d{4})/i);
+      if (mm) { month = MONTH_NUM[mm[1].toLowerCase().slice(0, 3)]; year = +mm[2]; }
+      if (month === null) {
+        var m1 = s.match(/\b(\d{1,2})[\s\-\/.](\d{4})\b/);
+        if (m1) { month = +m1[1]; year = +m1[2]; }
+      }
+      if (month === null) {
+        var m2 = s.match(/\b(\d{4})-(\d{1,2})\b/);
+        if (m2) { year = +m2[1]; month = +m2[2]; }
+      }
+      if (month === null) {
+        var m3 = s.match(/\b(\d{2})(\d{4})\b/);
+        if (m3) { month = +m3[1]; year = +m3[2]; }
+      }
+      if (!month || !year || month < 1 || month > 12) return;
+      if (isNaN(amount)) return;
+      out.push({ period: month + "/" + year, value: amount, pm: { m: month, y: year } });
+    });
+    return out;
+  }
+
+  /* =========================================================
+     XLSX writer (zip store + OOXML, no dependencies)
+     ========================================================= */
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(buf) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStore(files) {
+    var enc = new TextEncoder();
+    var chunks = [], central = [], offset = 0;
+    var dt = new Date(2024, 0, 1, 12, 0, 0);
+    var dosTime = ((dt.getHours() << 11) | (dt.getMinutes() << 5) | Math.floor(dt.getSeconds() / 2)) & 0xFFFF;
+    var dosDate = (((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate()) & 0xFFFF;
+
+    files.forEach(function (f) {
+      var nameBytes = enc.encode(f.name);
+      var data = (typeof f.data === "string") ? enc.encode(f.data) : f.data;
+      var crc = crc32(data);
+
+      var lh = new Uint8Array(30 + nameBytes.length);
+      var dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true); dv.setUint16(8, 0, true);
+      dv.setUint16(10, dosTime, true); dv.setUint16(12, dosDate, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true); dv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      var cd = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+      cd.set(nameBytes, 46);
+
+      chunks.push(lh, data);
+      central.push(cd);
+      offset += lh.length + data.length;
+    });
+
+    var cdSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+
+    var out = new Uint8Array(offset + cdSize + 22);
+    var p = 0;
+    chunks.forEach(function (c) { out.set(c, p); p += c.length; });
+    central.forEach(function (c) { out.set(c, p); p += c.length; });
+    out.set(eocd, p);
+    return out;
+  }
+
+  var STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="3">' +
+    '<numFmt numFmtId="164" formatCode="[&gt;=10000000]##\\,##\\,##\\,##0.00;[&gt;=100000]##\\,##\\,##0.00;##,##0.00"/>' +
+    '<numFmt numFmtId="165" formatCode="dd-mm-yyyy"/>' +
+    '<numFmt numFmtId="166" formatCode="0.00%"/>' +
+  '</numFmts>' +
+  '<fonts count="5">' +
+    '<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="16"/><color rgb="FF1F3864"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FF1F3864"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><sz val="9"/><color rgb="FF808080"/><name val="Calibri"/><family val="2"/></font>' +
+  '</fonts>' +
+  '<fills count="7">' +
+    '<fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFD6DCE4"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFB4C6E7"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFCE4D6"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill>' +
+  '</fills>' +
+  '<borders count="2">' +
+    '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+    '<border>' +
+      '<left style="thin"><color rgb="FF9AA0AD"/></left><right style="thin"><color rgb="FF9AA0AD"/></right>' +
+      '<top style="thin"><color rgb="FF9AA0AD"/></top><bottom style="thin"><color rgb="FF9AA0AD"/></bottom>' +
+      '<diagonal/>' +
+    '</border>' +
+  '</borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="14">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +                                                            /* 0 */
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' + /* 1 title */
+    '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' + /* 2 section */
+    '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' + /* 3 label */
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' + /* 4 value */
+    '<xf numFmtId="0" fontId="2" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' + /* 5 colhdr */
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' + /* 6 num */
+    '<xf numFmtId="164" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' + /* 7 numBold */
+    '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' + /* 8 date */
+    '<xf numFmtId="164" fontId="2" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' + /* 9 hlNum */
+    '<xf numFmtId="166" fontId="2" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' + /* 10 pct */
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' + /* 11 center */
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' + /* 12 boldLeft */
+    '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' + /* 13 note */
+  '</cellXfs>' +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '</styleSheet>';
+
+  function colLetter(i) {
+    var s = "";
+    i = i + 1;
+    while (i > 0) { var r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }
+    return s;
+  }
+  function dateSerial(d) {
+    var utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((utc - Date.UTC(1899, 11, 30)) / 86400000);
+  }
+  function sheetXml(rows, merges, widths) {
+    var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="0" topLeftCell="A1" activePane="bottomLeft"/></sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="15"/>' +
+      '<cols>' + widths.map(function (w, i) {
+        return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+      }).join("") + '</cols><sheetData>';
+
+    rows.forEach(function (row, ri) {
+      var rn = ri + 1;
+      out += '<row r="' + rn + '"' + (row.h ? ' ht="' + row.h + '" customHeight="1"' : "") + ">";
+      row.c.forEach(function (c, ci) {
+        if (c === null || c === undefined) return;
+        var ref = colLetter(ci) + rn;
+        var st = c.s !== undefined && c.s !== null ? ' s="' + c.s + '"' : "";
+        if (c.t === "n") {
+          out += '<c r="' + ref + '"' + st + '><v>' + c.v + "</v></c>";
+        } else {
+          out += '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' +
+                 esc(c.v) + "</t></is></c>";
+        }
+      });
+      out += "</row>";
+    });
+
+    out += "</sheetData>";
+    if (merges.length) {
+      out += '<mergeCells count="' + merges.length + '">' +
+        merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join("") + "</mergeCells>";
+    }
+    out += '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>' +
+      '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>' +
+      "</worksheet>";
+    return out;
+  }
+
+  function buildSheet(d) {
+    var rows = [], merges = [];
+    function S(v, s) { return { t: "s", v: v === null || v === undefined ? "" : String(v), s: s }; }
+    function N(v, s) { return { t: "n", v: (isFinite(v) ? v : 0), s: s }; }
+    function push(cells, h) { rows.push({ c: cells, h: h }); return rows.length; }
+    function dash(s) { return S("-", s); }
+
+    var r;
+
+    r = push([S(d.firmName || "ABC & Co.", 1), null, null, null], 30);
+    merges.push("A" + r + ":D" + r);
+
+    push([null, null, null, null], 6);
+
+    r = push([S("GST OD Basic Profile", 2), null, null, null], 20);
+    merges.push("A" + r + ":D" + r);
+
+    var basics = [
+      ["Firm Name", d.firmName || ""],
+      ["Constitution", d.constitution || ""],
+      ["If Partnership (No of Partners & Sharing Ratios)", d.partners || "NA"],
+      ["Business Vintage as per GST (Date of Incorporation) ~ Mini - 3 Yrs Required",
+        d.regDate ? dmy(d.regDate) + " (" + d.vintageText + ")" : ""],
+      ["If Vintage < 3 Yrs ~ ACK & ITR Computation For FY 22-23 (Availible or Not)", d.itrv || "NA"],
+      ["Profile ~ One Liner", d.oneLiner || ""],
+      ["Age of Promotor (Must be \u2264 60 Yrs) - DOB",
+        d.dob ? dmy(d.dob) + (isNaN(d.age) ? "" : " (" + d.age + " yrs)") : ""],
+      ["CIBIL Score > 720", isNaN(d.cibil) ? "" : String(d.cibil)],
+      ["Residence In Surat (Owner)", d.residence || ""],
+      ["Last 6 Months How Many EMI Bounces (Mini - 3 Allowed)", isNaN(d.emiBounce) ? "" : String(d.emiBounce)],
+      ["No of Inward Cheque Bounce in Last 6 Month (Mini - 3 Allowed)", isNaN(d.chqBounce) ? "" : String(d.chqBounce)]
+    ];
+    basics.forEach(function (b) {
+      var rr = push([S(b[0], 3), S(b[1], 4), null, null], 22);
+      merges.push("B" + rr + ":D" + rr);
+    });
+
+    push([null, null, null, null], 6);
+
+    r = push([S("GST Summury - Monthly", 2), null, null, null], 20);
+    merges.push("A" + r + ":D" + r);
+
+    push([S("Month", 5), S(fyLabel(d.fys[0]), 5), S(fyLabel(d.fys[1]), 5), S(fyLabel(d.fys[2]), 5)], 20);
+
+    d.rows.forEach(function (row) {
+      push([S(row.month, 11),
+        isNaN(row.vals[0]) ? dash(11) : N(row.vals[0], 6),
+        isNaN(row.vals[1]) ? dash(11) : N(row.vals[1], 6),
+        isNaN(row.vals[2]) ? dash(11) : N(row.vals[2], 6)], 17);
+    });
+
+    push([S("Total", 12), N(d.totals[0], 7), N(d.totals[1], 7), N(d.totals[2], 7)], 19);
+
+    function summaryRow(label, value, isPct) {
+      var cells = [S(label, 3)];
+      for (var i = 0; i < 3; i++) {
+        if (i === 0) {
+          if (isNaN(value)) cells.push(dash(11));
+          else cells.push(isPct ? N(value, 10) : N(value, 9));
+        } else cells.push(S("", 3));
+      }
+      push(cells, 18);
+    }
+    summaryRow("Last 12 Month Sales (Latest)", d.last, false);
+    summaryRow("Last 12 to 12 Months (Preceeding to PY)", d.prev, false);
+    summaryRow("Sales Increase or Decrease", d.diff, false);
+    summaryRow("% Increase or Decrease", d.pct, true);
+
+    push([null, null, null, null], 6);
+
+    r = push([S("Existing Loan Details", 2), null, null, null], 20);
+    merges.push("A" + r + ":D" + r);
+
+    push([S("Type Of Loan", 5), S("Date of Sanction", 5), S("Sanction Amount", 5), S("EMI", 5)], 20);
+
+    var loans = d.loans.slice();
+    while (loans.length < 8) loans.push(null);
+    loans.forEach(function (l) {
+      if (!l) {
+        push([S("", 11), S("", 11), dash(11), dash(11)], 18);
+      } else {
+        push([
+          S(l.type, 11),
+          l.date ? N(dateSerial(l.date), 8) : dash(11),
+          isNaN(l.amount) ? dash(6) : N(l.amount, 6),
+          isNaN(l.emi) ? dash(6) : N(l.emi, 6)
+        ], 18);
+      }
+    });
+
+    push([S("Total", 12), S("", 12), N(d.loanAmt, 7), N(d.loanEmi, 7)], 19);
+
+    push([null, null, null, null], 6);
+    push([S("Generated by GST Profile Builder · " + dmy(new Date()), 13), null, null, null], 14);
+
+    return { rows: rows, merges: merges, widths: [48, 26, 22, 22] };
+  }
+
+  function buildXlsx() {
+    var d = collect();
+    var sh = buildSheet(d);
+    var files = [
+      {
+        name: "[Content_Types].xml",
+        data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+          "</Types>"
+      },
+      {
+        name: "_rels/.rels",
+        data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+          "</Relationships>"
+      },
+      {
+        name: "xl/workbook.xml",
+        data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheets><sheet name="GST Profile" sheetId="1" r:id="rId1"/></sheets>' +
+          "</workbook>"
+      },
+      {
+        name: "xl/_rels/workbook.xml.rels",
+        data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+          "</Relationships>"
+      },
+      { name: "xl/styles.xml", data: STYLES_XML },
+      { name: "xl/worksheets/sheet1.xml", data: sheetXml(sh.rows, sh.merges, sh.widths) }
+    ];
+    return zipStore(files);
+  }
+
+  function fileName() {
+    var d = collect();
+    var f = (d.firmName || "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+    var t = new Date();
+    return "GST_Profile_" + (f ? f + "_" : "") + String(t.getDate()).padStart(2, "0") +
+      String(t.getMonth() + 1).padStart(2, "0") + t.getFullYear() + ".xlsx";
+  }
+
+  function download() {
+    var name = fileName();
+    var bytes = buildXlsx();
+    var blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { /* ignore */ }
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+    var box = $("dlFallback");
+    if (box) {
+      box.innerHTML = '<a class="btn btn-primary btn-sm" download="' + esc(name) + '" href="' + url + '">⬇ ' +
+        esc(name) + '</a><span class="msg" style="align-self:center">File download na thay to aa button dabavo</span>';
+      box.style.display = "flex";
+    }
+    $("statusMsg").textContent = "Excel taiyar che — " + name;
+    setTimeout(function () { URL.revokeObjectURL(url); }, 600000);
+  }
+
+  /* ---------------- events ---------------- */
+  function updateGstinMsg() {
+    var g = gstinInfo(state.gstin);
+    $("gstinMsg").innerHTML = g.msg
+      ? '<span class="chip ' + (g.valid ? "ok" : "bad") + '">' + (g.valid ? "✔ " : "✘ ") + esc(g.msg) + "</span>"
+      : "";
+  }
+
+  function bind() {
+    var map = {
+      gstin: "gstin", firmName: "firmName", constitution: "constitution", partners: "partners",
+      regDate: "regDate", itrv: "itrv", oneLiner: "oneLiner", dob: "dob", pan: "pan",
+      cibil: "cibil", residence: "residence", emiBounce: "emiBounce", chqBounce: "chqBounce"
+    };
+    Object.keys(map).forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener("input", function () {
+        var v = el.value;
+        if (id === "gstin" || id === "pan") v = v.toUpperCase();
+        state[map[id]] = v;
+        if (id === "gstin") {
+          var g = gstinInfo(v);
+          updateGstinMsg();
+          if (g.valid) {
+            if (!state.constitution) {
+              state.constitution = g.constitution;
+              $("constitution").value = g.constitution;
+            }
+            if (!state.firmName) { /* name GSTIN mathi malvu mushkel che */ }
+          }
+        }
+        refresh();
+      });
+      el.addEventListener("change", function () {
+        state[map[id]] = el.value;
+        refresh();
+      });
+    });
+
+    $("fyLatest").addEventListener("change", function () {
+      state.latestFY = parseInt(this.value, 10);
+      renderGrid();
+      refresh();
+    });
+
+    $("salesTable").addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.tagName !== "INPUT") return;
+      var key = t.dataset.fy + "-" + t.dataset.mi;
+      var v = t.value.replace(/[,\s]/g, "");
+      if (v === "") delete state.sales[key];
+      else state.sales[key] = v;
+      refreshGridTotals();
+      refresh();
+    });
+
+    $("loanBody").addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.tagName !== "INPUT") return;
+      var i = +t.dataset.i, k = t.dataset.k;
+      if (!state.loans[i]) return;
+      state.loans[i][k] = t.value;
+      var d = collect();
+      $("loanAmtTotal").textContent = inr(d.loanAmt);
+      $("loanEmiTotal").textContent = inr(d.loanEmi);
+      refresh();
+    });
+
+    $("loanBody").addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t.dataset || t.dataset.del === undefined) return;
+      state.loans.splice(+t.dataset.del, 1);
+      if (!state.loans.length) state.loans.push({ type: "", date: "", amount: "", emi: "" });
+      renderLoans();
+      refresh();
+    });
+
+    $("addLoan").addEventListener("click", function () {
+      state.loans.push({ type: "", date: "", amount: "", emi: "" });
+      renderLoans();
+      refresh();
+    });
+
+    $("jsonFiles").addEventListener("change", function () {
+      $("importMsg").innerHTML = '<span class="chip">File vanchi rahya che…</span>';
+      handleJsonFiles(this.files);
+    });
+
+    /* ---- GST certificate ---- */
+    $("gstCertFiles").addEventListener("change", function () { handleGstCert(this.files); });
+
+    /* ---- CIBIL report ---- */
+    $("cibilFiles").addEventListener("change", function () { handleCibilFiles(this.files); });
+
+    $("cibilPreview").addEventListener("input", function (e) {
+      var t = e.target;
+      if (!t.dataset || t.dataset.cf === undefined) return;
+      var i = +t.dataset.i, k = t.dataset.cf;
+      if (!cibilFound[i]) return;
+      cibilFound[i][k] = k === "amount" || k === "emi" ? num(t.value) : t.value;
+    });
+
+    $("cibilPreview").addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.cdel !== undefined) {
+        cibilFound.splice(+t.dataset.cdel, 1);
+        renderCibilPreview();
+        return;
+      }
+      if (t.id === "addFoundBtn") {
+        state.loans = state.loans.filter(function (l) {
+          return (l.type || "").trim() || l.date || num(l.amount) || num(l.emi);
+        });
+        cibilFound.forEach(function (l) {
+          state.loans.push({
+            type: l.type || "", date: l.date || "",
+            amount: isNaN(l.amount) ? "" : String(l.amount),
+            emi: isNaN(l.emi) ? "" : String(l.emi)
+          });
+        });
+        cibilFound = [];
+        renderCibilPreview();
+        renderLoans();
+        refresh();
+        $("cibilMsg").innerHTML = '<span class="chip ok">Loan details loan table ma umeri gaya</span>';
+      }
+    });
+
+    $("downloadBtn").addEventListener("click", download);
+    $("printBtn").addEventListener("click", function () { window.print(); });
+
+    $("demoBtn").addEventListener("click", function () {
+      state.gstin = "24ABCPD1234E1ZK";
+      state.firmName = "ABC & Co.";
+      state.constitution = "Proprietorship";
+      state.regDate = "2021-04-23";
+      state.itrv = "NA";
+      state.dob = "1985-06-15";
+      state.cibil = "745";
+      state.residence = "Yes";
+      state.emiBounce = "0";
+      state.chqBounce = "0";
+      state.latestFY = currentFY();
+      state.sales = {};
+      var demo = [125000, 148500, 132000, 156000, 141000, 162000, 138000, 171000, 149000, 158000, 165000, 182000];
+      demo.forEach(function (v, i) { state.sales[state.latestFY + "-" + i] = v; });
+      var prev = [98000, 112000, 105000, 121000, 118000, 129000, 124000, 131000, 126000, 138000, 142000, 151000];
+      prev.forEach(function (v, i) { state.sales[(state.latestFY - 1) + "-" + i] = v; });
+      state.loans = [{ type: "BL (Joint)", date: "2026-01-01", amount: "2500000", emi: "75000" }];
+      fillForm();
+      renderFySelect();
+      updateGstinMsg();
+      refreshAll();
+      $("importMsg").innerHTML = '<span class="chip ok">Demo data bharai gayu — pachhi Reset kari do</span>';
+    });
+
+    $("resetBtn").addEventListener("click", function () {
+      if (!confirm("Badhu data kaadhi nakhavu che?")) return;
+      try { localStorage.removeItem(LS_KEY); } catch (e) {}
+      state = {
+        gstin: "", firmName: "", constitution: "", partners: "NA", regDate: "", itrv: "NA",
+        oneLiner: "", dob: "", pan: "", cibil: "", residence: "Yes", emiBounce: "", chqBounce: "",
+        latestFY: currentFY(), sales: {}, loans: [{ type: "", date: "", amount: "", emi: "" }]
+      };
+      fillForm();
+      renderFySelect();
+      refreshAll();
+      $("importMsg").innerHTML = "";
+      $("gstinMsg").innerHTML = "";
+    });
+  }
+
+  /* ---------------- init ---------------- */
+  function init() {
+    load();
+    if (!state.latestFY) state.latestFY = currentFY();
+    fillForm();
+    renderFySelect();
+    bind();
+    refreshAll();
+    $("stamp").textContent = "build " + BUILD;
+    updateGstinMsg();
+    /* test hook */
+    window.__extractPdfText = extractPdfText;
+    window.__parseCreditReport = parseCreditReport;
+    window.__buildXlsxB64 = function () {
+      var b = buildXlsx();
+      var s = "";
+      for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+      return btoa(s);
+    };
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+
+</script>
+</body>
+</html>
