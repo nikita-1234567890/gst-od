@@ -363,7 +363,7 @@ footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9
 (function () {
   "use strict";
 
-  var BUILD = "v15 · 2026-12-06";
+  var BUILD = "v16 · 2026-12-06";
 
   /* ---------------- constants ---------------- */
   var STATES = {
@@ -1655,6 +1655,7 @@ footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9
     return t.slice(0, 40);
   }
   var cibilSkipped = 0;
+  var blockMode = false;
   var FIELD_LABELS = /\b(Account Status|Ownership|Account type|Account Opened Date|Account Closed Date|Loan Amount|EMI Amount|Settlement Amount|Overdue Amount|Current Balance|High Credit|Cash Limit|Payment Frequency|Interest Rate|Repayment Tenure|Last Bank Update|Last Payment Date|Written-Off|Suit Filed|Collateral)\b/i;
   function trimToNextLabel(v) {
     var t = String(v || "");
@@ -1669,41 +1670,111 @@ footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9
     return isFinite(n) ? n : NaN;
   }
 
+  function firstInRange(lines, from, to, re) {
+    var a = Math.max(0, from), b = Math.min(lines.length, to);
+    for (var k = a; k < b; k++) {
+      var m = lines[k].match(re);
+      if (!m) continue;
+      var rest = lines[k].slice(m.index + m[0].length).replace(/^[\s:.\-\u2013\u20b9]+/, "").trim();
+      var val = trimToNextLabel(rest);
+      if (!val) {
+        for (var n = k + 1; n <= k + 2 && n < lines.length; n++) {
+          var v = trimToNextLabel(lines[n]);
+          if (v) { val = v; break; }
+        }
+      }
+      if (val) return val;
+    }
+    return "";
+  }
+  function lastInRange(lines, from, to, re) {
+    var a = Math.max(0, from), b = Math.min(lines.length, to);
+    for (var k = b - 1; k >= a; k--) {
+      var m = lines[k].match(re);
+      if (!m) continue;
+      var rest = lines[k].slice(m.index + m[0].length).replace(/^[\s:.\-\u2013\u20b9]+/, "").trim();
+      var val = trimToNextLabel(rest);
+      if (!val) {
+        for (var n = k + 1; n <= k + 2 && n < lines.length; n++) {
+          var v = trimToNextLabel(lines[n]);
+          if (v) { val = v; break; }
+        }
+      }
+      if (val) return val;
+    }
+    return "";
+  }
+  function isClosedValue(v) {
+    var t = String(v || "").trim();
+    if (!t) return false;
+    if (/^[-\u2013]+$/.test(t)) return false;
+    if (/^(active|open|regular|standard|std)$/i.test(t)) return false;
+    return /\d{1,2}[\/\-.\s]\d{1,2}[\/\-.\s]\d{2,4}/.test(t) ||
+           /close|settle|written|suit|wilful|default|loss|substandard|doubtful/i.test(t);
+  }
+
   function parseAccountBlocks(text) {
     var out = [];
-    var marks = [], re = /Account\s*Number/ig, m;
-    while ((m = re.exec(text))) marks.push(m.index);
-    if (marks.length < 1) return out;
-    for (var i = 0; i < marks.length; i++) {
-      var blk = text.slice(marks[i], i + 1 < marks.length ? marks[i + 1] : text.length);
-      var bl = blk.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-      var type = cleanLoanType(trimToNextLabel(grabAfter(bl, /account\s*type\s*:?/i, 2)));
-      var dRaw = trimToNextLabel(grabAfter(bl, /account\s*opened\s*date|date\s*opened/i, 2));
-      var amtRaw = grabAfter(bl, /loan\s*amount|sanction(ed)?\s*amount|high\s*credit/i, 2);
-      var emiRaw = grabAfter(bl, /emi\s*amount|\bemi\b/i, 2);
+    var lines = text.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    var idxs = [];
+    for (var z = 0; z < lines.length; z++) {
+      if (/Account\s*Number/i.test(lines[z])) idxs.push(z);
+    }
+    if (!idxs.length) return out;
+    blockMode = true;
+
+    /* "Date Closed" document order ma levu — account order sathe match thay che */
+    var closedList = [];
+    for (var c = 0; c < lines.length; c++) {
+      if (!/^date\s*closed/i.test(lines[c])) continue;
+      var cv = lines[c].replace(/^date\s*closed\s*[:\-]?\s*/i, "").trim();
+      if (!cv && lines[c + 1]) cv = lines[c + 1].trim();
+      closedList.push(cv);
+    }
+    var useOrder = closedList.length >= idxs.length;
+
+    for (var i = 0; i < idxs.length; i++) {
+      var at = idxs[i];
+      var stop = i + 1 < idxs.length ? idxs[i + 1] : lines.length;
+      if (useOrder && isClosedValue(closedList[i])) { cibilSkipped++; continue; }
+
+      function fwd(r) { return firstInRange(lines, at, stop, r); }
+      function bwd(r) { return lastInRange(lines, at - 18, at, r); }
+
+      var type = cleanLoanType(fwd(/account\s*type\s*:?/i) || bwd(/account\s*type\s*:?/i));
       if (/credit\s*card/i.test(type)) { cibilSkipped++; continue; }
-      var status = trimToNextLabel(grabAfter(bl, /account\s*status\s*:?/i, 2));
-      if (status && !/^active$/i.test(status.replace(/\s+/g, " ").trim())) {
+
+      var dClosed = fwd(/date\s*closed/i);
+      if (isClosedValue(dClosed)) { cibilSkipped++; continue; }
+
+      var status = fwd(/credit\s*facility\s*status|account\s*status\s*:?/i) || bwd(/account\s*status\s*:?/i);
+      if (status && !/^(active|open|-|\u2013)$/i.test(status.replace(/\s+/g, " ").trim())) {
         cibilSkipped++;
         continue;
       }
+
+      var dRaw = fwd(/date\s*opened|account\s*opened\s*date|disbursed/i) || bwd(/date\s*opened|account\s*opened\s*date/i);
+      var amtRaw = fwd(/sanctioned\s*amount|loan\s*amount|high\s*credit/i) || bwd(/sanctioned\s*amount|loan\s*amount|high\s*credit/i);
+      var emiRaw = fwd(/emi\s*amount/i) || bwd(/emi\s*amount/i);
+
       var iso = dRaw ? dateToISO(dRaw) : "";
-      var amt = firstNumber(amtRaw);
-      var emi = firstNumber(emiRaw);
+      var amt = firstNumber(amtRaw), emi = firstNumber(emiRaw);
       if (!iso && !isFinite(amt)) continue;
       out.push({ type: type, date: iso, amount: isFinite(amt) ? amt : NaN, emi: isFinite(emi) ? emi : NaN });
     }
     return out;
   }
+
   function parseCreditReport(raw) {
     cibilSkipped = 0;
+    blockMode = false;
     var text = normText(raw);
     var lines = text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
     var DATE_RE = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/;
     var loans = parseAccountBlocks(text);
 
     /* pass 1: one line = one loan row (date + amounts) */
-    if (!loans.length) lines.forEach(function (line, i) {
+    if (!loans.length && !blockMode) lines.forEach(function (line, i) {
       var dm = line.match(DATE_RE);
       if (!dm) return;
       var rest = line.replace(DATE_RE, " ");
@@ -1730,7 +1801,7 @@ footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9
     /* pass 2: label -> value pairs (skips dates already found) */
     var haveDate = {};
     loans.forEach(function (l) { if (l.date) haveDate[l.date] = 1; });
-    if (!loans.length) {
+    if (!loans.length && !blockMode) {
       var dates = [], amts = [], emis = [], types = [];
       var AMT_RE = /(\d[\d,]{2,}(?:\.\d{1,2})?)/;
       for (var li = 0; li < lines.length; li++) {
@@ -1905,6 +1976,10 @@ footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9
       if (cibilSkipped) msg += '<span class="chip">' + cibilSkipped + " closed/settled loan chhod diye</span>";
       $("cibilMsg").innerHTML = msg;
       var fb = $("cibilFallbackBox"); if (fb) fb.innerHTML = "";
+    } else if (blockMode && cibilSkipped > 0) {
+      msg += '<span class="chip warn">Report ma badha loan closed/settled chhe — koi active loan nathi</span>';
+      $("cibilMsg").innerHTML = msg;
+      var fb2 = $("cibilFallbackBox"); if (fb2) fb2.innerHTML = "";
     } else {
       msg += '<span class="chip warn">Report ma loan details na malya — niche text paste karo</span>';
       $("cibilMsg").innerHTML = msg;
@@ -2494,6 +2569,7 @@ footer .stamp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+
 
 
 
